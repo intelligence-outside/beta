@@ -152,7 +152,17 @@ body.out #start{display:block}
 .acts2 #wOpen{background:#fff;color:#000;border-color:#fff;font-weight:600;font-size:16px}
 .acts2 #wDel{color:#ff6961}
 #toHome{margin-left:-8px}
-@media(max-width:600px){.acts2{grid-template-columns:repeat(3,1fr);gap:10px}.acts2 #wOpen,.acts2 #wNew{grid-column:span 3}#start.chosen .pnl .ds{display:none}#start.chosen .pnl .big{font-size:32px}#start.chosen .pnl svg{width:34px;height:34px}.pnl .ds{text-align:center;padding:0 8px}.wr .th{width:72px;height:48px}.wr{gap:12px}.wr .rs{display:none}.tby{left:16px}}
+@media(max-width:600px){.acts2{grid-template-columns:repeat(3,1fr);gap:10px}.acts2 #wOpen,.acts2 #wNew{grid-column:span 3}#start.chosen .pnl .ds{display:none}
+/* スマホ縦：選ぶ画面は縦の中央に、説明は2行で改行位置を固定 */
+#start:not(.chosen) .pnls{margin:auto 0;padding-top:0;transform:translateY(-28px)}
+.pnl{touch-action:manipulation}
+.pnl .ds{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.pnl .ds span{white-space:nowrap}
+.pnl .ds .n{font-size:13px;opacity:.8}
+@media (max-aspect-ratio:3/4){.pnl{height:min(30vh,260px);gap:14px}.pnl svg{width:72px;height:72px}}
+.wr .nm .mt{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:2px}
+.wr .nm .mt span{white-space:nowrap}
+#start.chosen .pnl .big{font-size:32px}#start.chosen .pnl svg{width:34px;height:34px}.pnl .ds{text-align:center;padding:0 8px}.wr .th{width:72px;height:48px}.wr{gap:12px}.wr .rs{display:none}.tby{left:16px}}
 @media(prefers-reduced-motion:reduce){.pnl,.pnl svg,.pnl .big{transition:none}#lst,.wr{animation:none}}
 /* ---- 2D エディタ ---- */
 #ed2{position:fixed;inset:0;display:none;z-index:20;background:#000}
@@ -1489,7 +1499,7 @@ async function showHome(){
 }
 function renderHome(){
   const n3=H.all.filter(w=>w.mode==='3d').length,n2=H.all.filter(w=>w.mode==='2d').length;
-  $('#ds3d').textContent='立体で作る'+(n3?'　・　'+n3+'作品':'');$('#ds2d').textContent='平面で作る'+(n2?'　・　'+n2+'作品':'');
+  const cnt=n=>n?`<span class="n">${n} ${LANG==='en'?(n>1?'projects':'project'):'作品'}</span>`:'';$('#ds3d').innerHTML='<span>立体で作る</span>'+cnt(n3);$('#ds2d').innerHTML='<span>平面で作る</span>'+cnt(n2);
   $('#start').classList.toggle('chosen',!!H.mode);
   $$('.pnl').forEach(b=>{const on=b.dataset.m===H.mode;b.classList.toggle('sel',on);b.setAttribute('aria-selected',on)});
   if(!H.mode)return;
@@ -1498,7 +1508,7 @@ function renderHome(){
   H.sel=Math.min(H.sel,Math.max(0,H.list.length-1));
   const box=$('#works');
   if(!H.list.length)box.innerHTML='<div class="empty">'+(q?'見つかりませんでした':'まだ作品がありません。「＋ 新しく作る」から始めましょう')+'</div>';
-  else box.innerHTML=H.list.map((w,i)=>`<button class="wr${i===H.sel?' sel':''}" role="option" aria-selected="${i===H.sel}" data-i="${i}" style="animation-delay:${(0.2+i*0.05).toFixed(2)}s"><span class="th"${w.thumb?` style="background-image:url(${w.thumb})"`:''}></span><span class="nm"><b>${esc(w.name)}</b><span>最終更新 ${when(w.updated)}　・　${(w.count||0).toLocaleString()}ブロック</span></span><span class="rs">${esc(w.res||'')}</span></button>`).join('');
+  else box.innerHTML=H.list.map((w,i)=>`<button class="wr${i===H.sel?' sel':''}" role="option" aria-selected="${i===H.sel}" data-i="${i}" style="animation-delay:${(0.2+i*0.05).toFixed(2)}s"><span class="th"${w.thumb?` style="background-image:url(${w.thumb})"`:''}></span><span class="nm"><b>${esc(w.name)}</b><span class="mt"><span>最終更新 ${when(w.updated)}</span><span>${(w.count||0).toLocaleString()}ブロック</span></span></span><span class="rs">${esc(w.res||'')}</span></button>`).join('');
   const has=!!H.list.length;
   $('#wOpen').disabled=!has;$('#wRen').disabled=!has;$('#wDup').disabled=!has;$('#wDel').disabled=!has;$('#wNew').disabled=false;
   $('#wOpen').textContent=has?'「'+H.list[H.sel].name+'」を開く':'開く';
