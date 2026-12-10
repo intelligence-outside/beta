@@ -647,6 +647,46 @@ function buildChunk(ck){
   all.push(ln);
   curG.add(...all);CHK.set(ck,{all});
 }
+async function buildChunkA(ck){let __n=0;
+  const old=CHK.get(ck);if(old){for(const o of old.all){curG.remove(o);o.geometry.dispose();if(o.isLineSegments)o.material.dispose()}CHK.delete(ck)}
+  const S=CBK.get(ck);if(!S||!S.size)return;
+  const nT=()=>({P:[],NR:[],C:[],I:[],qc:[],qf:[]}),O=nT(),GT={},L=[];let minS=1e9;
+  const isG=c=>c.f.px.length>7||c.f.py.length>7;
+  const LL=FR.lo+LODD,prox=new Map();
+  const emit=(c,cull,proxy)=>{
+    const sl=64/2**(c.l-FR.lo),mn=[cAx(c.l,c.x,0),cAx(c.l,c.y,1),cAx(c.l,c.z,2)],mxv=mn.map(v=>v+sl);
+    if(mn.some(v=>v>VR)||mxv.some(v=>v<-VR))return;
+    const clip=mn.some(v=>v<-VR)||mxv.some(v=>v>VR),cl=v=>Math.max(-VR,Math.min(VR,v));
+    let vis=false;
+    FD.forEach(([n,u,v,o],fi)=>{
+      if(cull(n))return;
+      const ax=n[0]?0:n[1]?1:2,pl=o[ax]?mxv[ax]:mn[ax];if(pl<-VR||pl>VR)return;
+      vis=true;const hx=c.f[FK[fi]],T=hx.length>7?(GT[hx.slice(7,9)]||(GT[hx.slice(7,9)]=nT())):O,{P,NR,C,I}=T;col.set(hx.slice(0,7));const b=P.length/3;
+      for(const [a,e] of [[0,0],[1,0],[1,1],[0,1]]){
+        const q=[0,1,2].map(k=>{const t=o[k]+u[k]*a+v[k]*e;return k===ax?pl:cl(t?mxv[k]:mn[k])});
+        P.push(q[0],q[1],q[2]);NR.push(n[0],n[1],n[2]);C.push(col.r,col.g,col.b);
+      }
+      I.push(b,b+1,b+2,b,b+2,b+3);T.qc.push(proxy?null:c);T.qf.push(fi);
+    });
+    if(vis&&!clip&&!proxy&&st.edges&&c.l<=LL){minS=Math.min(minS,sl)}if(vis&&!clip&&!proxy&&st.edges&&c.l<=LL)for(const [a,b] of ED)for(const q of [a,b])L.push(q&1?mxv[0]:mn[0],q>>1&1?mxv[1]:mn[1],q>>2&1?mxv[2]:mn[2]);
+  };
+  for(const k of S){if(++__n%3000===0)await frameY();const c=W.c.get(k);if(!c)continue;
+    if(c.l>LL){const d=2**(c.l-LL),x=Math.floor(c.x/d),y=Math.floor(c.y/d),z=Math.floor(c.z/d),pk=K(LL,x,y,z);if(!prox.has(pk))prox.set(pk,{l:LL,x,y,z,f:c.f});continue}
+    const g=isG(c);emit(c,n=>{const nb=W.cover(c.l,c.x+n[0],c.y+n[1],c.z+n[2]);return nb&&(g||!isG(nb))},false);   // 透けるマスのとなりの面は見せる
+  }
+  /* まとめた細かいマス：となりに細かいマス（W.s）か大きいマスがあれば面を省く */
+  for(const c of prox.values()){if(++__n%3000===0)await frameY();emit(c,n=>{const x=c.x+n[0],y=c.y+n[1],z=c.z+n[2];return W.s.get(K(LL,x,y,z))||W.cover(LL,x,y,z)},true);}
+  if(!O.I.length&&!Object.keys(GT).length)return;
+  const all=[];
+  for(const [T,mat] of [[O,MAT],...Object.entries(GT).map(([k,T])=>[T,gmat(k)])]){if(!T.I.length)continue;const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(T.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(T.NR,3));g.setAttribute('color',new THREE.Float32BufferAttribute(T.C,3));g.setIndex(T.I);
+    const m=new THREE.Mesh(g,mat);m.userData={qc:T.qc,qf:T.qf};if(mat!==MAT)m.renderOrder=2;all.push(m)}
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));
+  const ln=new THREE.LineSegments(lg,LMAT.clone());
+  if(L.length){let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(let i=0;i<L.length;i+=3)for(let k=0;k<3;k++){a[k]=Math.min(a[k],L[i+k]);b[k]=Math.max(b[k],L[i+k])}ln.userData={minS,c:new THREE.Vector3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)}}
+  all.push(ln);
+  curG.add(...all);CHK.set(ck,{all});
+}
 /* 全部描き直す（枠が変わったとき・作品を開いたとき） */
 /* 遠くの細かい線を薄く：区画のいちばん小さいマスが画面で何ピクセルに見えるかで、線の濃さを決める */
 st.efade=store.get('ix.efade',true);let fadeN=0;const tmpV=new THREE.Vector3();
@@ -1546,7 +1586,7 @@ async function openWorkBig(w,prog){
   {let big;while((big=[...W.c.values()].filter(c=>c.l<4)).length)big.forEach(c=>W.split(c))}await frameY();
   lapse=w.lapse&&w.lapse.base?w.lapse:{base:W.dump(),log:[]};undo.length=0;redo.length=0;goal=null;await frameY();
   dropG(oldG);oldG=null;PQ=[];dropG(curG);CHK.clear();curG=new THREE.Group();scene.add(curG);rebucket();await frameY();
-  const ks=[...CBK.keys()];for(let i=0;i<ks.length;){const t0=performance.now();while(i<ks.length&&performance.now()-t0<12)buildChunk(ks[i++]);prog(0.75+0.25*i/ks.length);await frameY()}
+  const ks=[...CBK.keys()];for(let i=0;i<ks.length;){const t0=performance.now();while(i<ks.length&&performance.now()-t0<12){const S=CBK.get(ks[i]);if(S&&S.size>3000){await buildChunkA(ks[i++]);break}buildChunk(ks[i++])}prog(0.75+0.25*i/ks.length);await frameY()}
   applyEBg();$('#undo').disabled=true;$('#redo').disabled=true;setName();
   document.body.classList.remove('out');resize();setSel(null);showArrows(null);closePops();resetView();
 }
