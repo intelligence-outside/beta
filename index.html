@@ -1530,7 +1530,35 @@ $('#works').addEventListener('click',e=>{const r=e.target.closest('.wr');if(!r)r
 $('#works').addEventListener('dblclick',e=>{if(e.target.closest('.wr'))openSel()});
 function openSel(){const w=H.list[H.sel];if(w)openWorkL(w)}
 /* 作品を開く前に、ローディングを1〜3秒（ランダム）見せる */
+/* 大きな作品：ローディングの動きを止めないように、少しずつ読み込んで少しずつ描く */
+const frameY=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+async function fetchP(urls,prog){const out=[];for(let i=0;i<urls.length;i++){const r=await fetch(urls[i]);const len=+r.headers.get('content-length')||0;let txt='';
+  if(r.body&&r.body.getReader){const rd=r.body.getReader(),dec=new TextDecoder();let got=0;for(;;){const{done,value}=await rd.read();if(done)break;got+=value.length;txt+=dec.decode(value,{stream:true});prog((i+(len?Math.min(1,got/len):0.5))/urls.length)}txt+=dec.decode()}
+  else txt=await r.text();out.push(JSON.parse(txt));prog((i+1)/urls.length);await frameY()}return out}
+async function openWorkBig(w,prog){
+  if(w.src&&!(w.cells&&w.cells.length)){
+    const ds=await fetchP([].concat(w.src),f=>prog(f*0.45));const P=ds.find(d=>d.P).P,c=[];let n=0;const tot=ds.reduce((a,d)=>a+d.r.length,0);
+    for(const d of ds)for(let i=0;i<d.r.length;i+=5){c.push([d.r[i],d.r[i+1],d.r[i+2],d.r[i+3],...P[d.r[i+4]]]);if(++n%20000===0){prog(0.45+0.1*n*5/tot);await frameY()}}
+    w.cells=c;w.count=c.length;await DB.put(w);
+  }
+  document.body.classList.remove('d2');cur=w;W.clear();const cs=w.cells;
+  for(let i=0;i<cs.length;i++){const r=cs[i],f={};FK.forEach((k,j)=>{f[k]=r[4+j]});W.add({l:r[0],x:r[1],y:r[2],z:r[3],f});if(i%15000===14999){prog(0.55+0.2*i/cs.length);await frameY()}}
+  {let big;while((big=[...W.c.values()].filter(c=>c.l<4)).length)big.forEach(c=>W.split(c))}await frameY();
+  lapse=w.lapse&&w.lapse.base?w.lapse:{base:W.dump(),log:[]};undo.length=0;redo.length=0;goal=null;await frameY();
+  dropG(oldG);oldG=null;PQ=[];dropG(curG);CHK.clear();curG=new THREE.Group();scene.add(curG);rebucket();await frameY();
+  const ks=[...CBK.keys()];for(let i=0;i<ks.length;){const t0=performance.now();while(i<ks.length&&performance.now()-t0<12)buildChunk(ks[i++]);prog(0.75+0.25*i/ks.length);await frameY()}
+  applyEBg();$('#undo').disabled=true;$('#redo').disabled=true;setName();
+  document.body.classList.remove('out');resize();setSel(null);showArrows(null);closePops();resetView();
+}
 function openWorkL(w){
+  if(w.mode!=='2d'&&((w.src&&!(w.cells&&w.cells.length))||(w.cells&&w.cells.length>60000))){
+    const ld=$('#ld'),c=$('#ldCv'),lt=ld.querySelector('.ldt'),t0=performance.now();let raf=0;
+    ld.classList.remove('fade');ld.classList.add('on');
+    const step=now=>{ttlDraw((now-t0)/1000,c,true,0.39);raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step);
+    const prog=f=>{lt.textContent='LOADING '+Math.round(Math.max(0,Math.min(1,f))*100)+'%'};prog(0);
+    const end=()=>{const wait=Math.max(0,1500-(performance.now()-t0));setTimeout(()=>{ld.classList.add('fade');setTimeout(()=>{cancelAnimationFrame(raf);ld.classList.remove('on','fade');lt.textContent='LOADING'},360)},wait)};
+    openWorkBig(w,prog).then(end).catch(()=>{end();toast('読み込めませんでした')});return;
+  }
   const ld=$('#ld'),c=$('#ldCv'),t0=performance.now(),dur=matchMedia('(prefers-reduced-motion: reduce)').matches?400:4000+Math.random()*2000;let raf=0;
   ld.classList.remove('fade');ld.classList.add('on');
   const step=now=>{const t=(now-t0)/1000;ttlDraw(t,c,true,0.39);raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step);
