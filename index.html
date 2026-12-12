@@ -492,7 +492,7 @@ body.d2 #view,body.d2 #top,body.d2 #dock,body.d2 #hint,body.d2 #selbar,body.d2 #
 <div id="ld" role="status" aria-label="読み込み中"><canvas id="ldCv"></canvas><div class="ldt">LOADING</div></div>
 <div id="toast" class="glass"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js?v=r128"></script>
 <script id="engine">
 {
 /* 階層セルのエンジン：基準16×16×16、level 0(1/1)〜4(1/16) */
@@ -751,24 +751,8 @@ const sph={...HOME},tgt=new THREE.Vector3(0,2,0);
 globalThis.IXD={FR,toL,toG,get tgt(){return tgt},sph,W:()=>W};
 function placeCam(){
   const P=()=>cam.position.set(tgt.x+sph.r*Math.sin(sph.ph)*Math.sin(sph.th),tgt.y+sph.r*Math.cos(sph.ph),tgt.z+sph.r*Math.sin(sph.ph)*Math.cos(sph.th));
-  P();if(noClip())P();
+  P();
   cam.lookAt(tgt);
-}
-/* カメラが作品の中（ブロックの中）に入り込まないようにする：入ったら見る中心の側へ、だめなら外側へ逃がす */
-let CMX={n:-1,l:0},camK='';
-function deepL(){if(CMX.n!==W.c.size){let m=0;for(const c of W.c.values())if(c.l>m)m=c.l;CMX={n:W.c.size,l:m}}return CMX.l}
-function solidG(g,l){const s=sz(l),x=Math.floor((g.x+32)/s),y=Math.floor(g.y/s),z=Math.floor((g.z+32)/s);return W.inB(l,x,y,z)&&!!W.cover(l,x,y,z)}
-function noClip(){
-  if(!W.c.size||busy||document.body.classList.contains('d2'))return false;
-  const key=[tgt.x,tgt.y,tgt.z,sph.r,sph.th,sph.ph,W.c.size,FR.lo].join();if(key===camK)return false;
-  const l=deepL(),gC=toG(cam.position);
-  if(!solidG(gC,l)){camK=key;return false}
-  const gT=toG(tgt),dir=gC.clone().sub(gT),D=dir.length();if(D<1e-9){camK=key;return false}
-  dir.divideScalar(D);const stp=Math.max(sz(l)*0.4,D/300),p=new THREE.Vector3();let nd=-1;
-  for(let d=D-stp;d>0;d-=stp){p.copy(gT).addScaledVector(dir,d);if(!solidG(p,l)){nd=Math.max(d-stp*0.5,0);break}}
-  if(nd<0)for(let d=D+stp,k=stp,i=0;i<3000&&d<200;i++,d+=k,k*=1.01){p.copy(gT).addScaledVector(dir,d);if(!solidG(p,l)){nd=d+k*0.5;break}}
-  if(nd<0){camK=key;return false}
-  sph.r=Math.max(nd/FU(),0.01);camK=[tgt.x,tgt.y,tgt.z,sph.r,sph.th,sph.ph,W.c.size,FR.lo].join();return true;
 }
 function resize(){const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(view);
