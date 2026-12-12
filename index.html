@@ -750,8 +750,25 @@ const HOME={th:0.75,ph:1.05,r:30};
 const sph={...HOME},tgt=new THREE.Vector3(0,2,0);
 globalThis.IXD={FR,toL,toG,get tgt(){return tgt},sph,W:()=>W};
 function placeCam(){
-  cam.position.set(tgt.x+sph.r*Math.sin(sph.ph)*Math.sin(sph.th),tgt.y+sph.r*Math.cos(sph.ph),tgt.z+sph.r*Math.sin(sph.ph)*Math.cos(sph.th));
+  const P=()=>cam.position.set(tgt.x+sph.r*Math.sin(sph.ph)*Math.sin(sph.th),tgt.y+sph.r*Math.cos(sph.ph),tgt.z+sph.r*Math.sin(sph.ph)*Math.cos(sph.th));
+  P();if(noClip())P();
   cam.lookAt(tgt);
+}
+/* カメラが作品の中（ブロックの中）に入り込まないようにする：入ったら見る中心の側へ、だめなら外側へ逃がす */
+let CMX={n:-1,l:0},camK='';
+function deepL(){if(CMX.n!==W.c.size){let m=0;for(const c of W.c.values())if(c.l>m)m=c.l;CMX={n:W.c.size,l:m}}return CMX.l}
+function solidG(g,l){const s=sz(l),x=Math.floor((g.x+32)/s),y=Math.floor(g.y/s),z=Math.floor((g.z+32)/s);return W.inB(l,x,y,z)&&!!W.cover(l,x,y,z)}
+function noClip(){
+  if(!W.c.size||busy||document.body.classList.contains('d2'))return false;
+  const key=[tgt.x,tgt.y,tgt.z,sph.r,sph.th,sph.ph,W.c.size,FR.lo].join();if(key===camK)return false;
+  const l=deepL(),gC=toG(cam.position);
+  if(!solidG(gC,l)){camK=key;return false}
+  const gT=toG(tgt),dir=gC.clone().sub(gT),D=dir.length();if(D<1e-9){camK=key;return false}
+  dir.divideScalar(D);const stp=Math.max(sz(l)*0.4,D/300),p=new THREE.Vector3();let nd=-1;
+  for(let d=D-stp;d>0;d-=stp){p.copy(gT).addScaledVector(dir,d);if(!solidG(p,l)){nd=Math.max(d-stp*0.5,0);break}}
+  if(nd<0)for(let d=D+stp,k=stp,i=0;i<3000&&d<200;i++,d+=k,k*=1.01){p.copy(gT).addScaledVector(dir,d);if(!solidG(p,l)){nd=d+k*0.5;break}}
+  if(nd<0){camK=key;return false}
+  sph.r=Math.max(nd/FU(),0.01);camK=[tgt.x,tgt.y,tgt.z,sph.r,sph.th,sph.ph,W.c.size,FR.lo].join();return true;
 }
 function resize(){const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(view);
@@ -1164,6 +1181,7 @@ cv.addEventListener('pointermove',e=>{
     tgt.x+=(-dx*m[0]+dy*m[4])*k;tgt.y+=(-dx*m[1]+dy*m[5])*k;tgt.z+=(-dx*m[2]+dy*m[6])*k;goal=null;
   }else if(down.act==='orbit'){sph.th-=dx*0.008;sph.ph=clamp(sph.ph-dy*0.008,0.05,3.09)}
 });
+let LT={t:0,x:0,y:0};   // 2回たたく（見るモード・何もない所）で元の視点へ
 const up=e=>{
   if(!ptrs.has(e.pointerId))return;
   const was=ptrs.size;ptrs.delete(e.pointerId);
@@ -1173,7 +1191,9 @@ const up=e=>{
     if(down.act==='arrow')arrowUp();
     else if(down.act==='edit'&&down.moved)dragEnd();
     else if(down.act==='line'&&down.moved){if(lineD&&lineD.g1){lineP=null;placeLine(lineD.L,lineD.g,lineD.g1)}lineGuide.visible=false;ghost.visible=false;lineD=null}
-    else if(!down.moved&&!down.done){if(down.btn===1)focusAt(e);else if(down.btn===0&&!st.look)tap(e)}
+    else if(!down.moved&&!down.done){const now=performance.now();
+      if(e.pointerType!=='mouse'&&now-LT.t<320&&Math.hypot(e.clientX-LT.x,e.clientY-LT.y)<40&&(st.look||!pick(e))){LT.t=0;resetView();toast('元の視点に戻しました')}
+      else{LT={t:now,x:e.clientX,y:e.clientY};if(down.btn===1)focusAt(e);else if(down.btn===0&&!st.look)tap(e)}}
   }
   if(!ptrs.size){if(down){clearTimeout(down.lp);clearTimeout(down.rt)}down=null;AD=null;if(drag){drag=null;ghost.visible=false}if(lineD){lineD=null;lineGuide.visible=false}}
 };
