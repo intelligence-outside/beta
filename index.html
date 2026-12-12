@@ -500,11 +500,11 @@ const N=4,MAXL=40,FK=['px','nx','py','ny','pz','nz'];
 const K=(l,x,y,z)=>l+':'+x+','+y+','+z;
 const uni=c=>({px:c,nx:c,py:c,ny:c,pz:c,nz:c});
 class World{
-  constructor(){this.c=new Map();this.s=new Map()}
+  constructor(){this.c=new Map();this.s=new Map();this.v=0}
   _sub(c,d){let x=c.x,y=c.y,z=c.z;for(let a=c.l-1;a>=0;a--){x=Math.floor(x/2);y=Math.floor(y/2);z=Math.floor(z/2);const k=K(a,x,y,z),v=(this.s.get(k)||0)+d;if(v)this.s.set(k,v);else this.s.delete(k)}}
-  add(c){const k=K(c.l,c.x,c.y,c.z);if(this.c.has(k))this.del(k);this.c.set(k,c);this._sub(c,1)}
-  del(k){const c=this.c.get(k);if(c){this.c.delete(k);this._sub(c,-1)}}
-  clear(){this.c.clear();this.s.clear()}
+  add(c){this.v++;const k=K(c.l,c.x,c.y,c.z);if(this.c.has(k))this.del(k);this.c.set(k,c);this._sub(c,1)}
+  del(k){this.v++;const c=this.c.get(k);if(c){this.c.delete(k);this._sub(c,-1)}}
+  clear(){this.v++;this.c.clear();this.s.clear()}
   inB(l,x,y,z){const m=N*2**l;return x>=0&&y>=0&&z>=0&&x<m&&y<m&&z<m}
   cover(l,x,y,z){for(let a=l;a>=0;a--){const c=this.c.get(K(a,x,y,z));if(c)return c;x=Math.floor(x/2);y=Math.floor(y/2);z=Math.floor(z/2)}return null}
   empty(l,x,y,z){return this.inB(l,x,y,z)&&!this.cover(l,x,y,z)&&!this.s.get(K(l,x,y,z))}
@@ -689,12 +689,32 @@ async function buildChunkA(ck){let __n=0;
 }
 /* 全部描き直す（枠が変わったとき・作品を開いたとき） */
 /* 遠くの細かい線を薄く：区画のいちばん小さいマスが画面で何ピクセルに見えるかで、線の濃さを決める */
-st.efade=store.get('ix.efade',true);let fadeN=0;const tmpV=new THREE.Vector3();
-function fadeLines(){if((fadeN++)%6)return;const H=cv.clientHeight||600,k=H/(2*Math.tan(cam.fov*Math.PI/360));
+st.efade=store.get('ix.efade',true);const TOUCH=matchMedia('(pointer:coarse)').matches;let fadeN=0;const tmpV=new THREE.Vector3();
+/* 動かしている間は線を消し、スマホでは画面のきめも少し下げる。止まったら元に戻す */
+const PR0=Math.min(2,devicePixelRatio||1);const MV={k:'',t:0,on:false,hid:false};
+function motion(now){const k=tgt.x+','+tgt.y+','+tgt.z+','+sph.r+','+sph.th+','+sph.ph+','+FR.lo;if(k!==MV.k){MV.k=k;MV.t=now}
+  const m=!busy&&!anim&&now-MV.t<220;if(m===MV.on)return;MV.on=m;MV.hid=false;
+  if(TOUCH&&PR0>1){R.setPixelRatio(m?1:PR0);resize()}}
+function fadeLines(){
+  if(MV.on){if(!MV.hid||(fadeN++)%6===0){for(const G of [curG,oldG])if(G)for(const o of G.children)if(o.isLineSegments&&o.userData.c)o.visible=false;MV.hid=true}return}
+  if(MV.hid===false&&MV.k){MV.hid=null;fadeN=0}
+  if((fadeN++)%6)return;const H=cv.clientHeight||600,k=H/(2*Math.tan(cam.fov*Math.PI/360));
   for(const o of curG.children){if(!o.isLineSegments||!o.userData.c)continue;if(!st.efade){o.material.opacity=.28;o.visible=true;continue}
-    const d=tmpV.copy(o.userData.c).applyMatrix4(curG.matrixWorld).distanceTo(cam.position),px=o.userData.minS*k/Math.max(d,1e-6),a=Math.max(0,Math.min(1,(px-3)/9));o.material.opacity=.28*a;o.visible=a>0.02}}
+    const d=tmpV.copy(o.userData.c).applyMatrix4(curG.matrixWorld).distanceTo(cam.position),px=o.userData.minS*k/Math.max(d,1e-6),a=Math.max(0,Math.min(1,TOUCH?(px-7)/12:(px-3)/9));o.material.opacity=.28*a;o.visible=a>0.02}}
 function dropG(G){if(!G)return;scene.remove(G);G.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isLineSegments&&o.material!==LMAT)o.material.dispose()})}
-function rebucket(){CBK=new Map();for(const[k,c]of W.c){const ck=chK(chOf(c.l,c.x,c.y,c.z));let S=CBK.get(ck);if(!S)CBK.set(ck,S=new Set());S.add(k)}}
+function rebucket(){CBK=new Map();for(const[k,c]of W.c){const ck=chK(chOf(c.l,c.x,c.y,c.z));let S=CBK.get(ck);if(!S)CBK.set(ck,S=new Set());S.add(k)}CBKlo=FR.lo}
+/* 枠を変えたときの仕分けは、止まらないように少しずつ進める。前に行った枠の仕分けは2つまで覚えておく */
+let CBKlo=null,RBJ=null;const BKC=[];
+function bkKeep(){if(CBK&&CBKlo!==null){const i=BKC.findIndex(e=>e.lo===CBKlo);if(i>=0)BKC.splice(i,1);BKC.unshift({lo:CBKlo,v:W.v,m:CBK});BKC.length=Math.min(BKC.length,2)}}
+function stepRB(ms){const t0=performance.now(),j=RBJ;let n=0;
+  if(!j.ks&&!j.one)for(;;){const e=j.it.next();if(e.done)break;const [k,c]=e.value,ck=chK(chOf(c.l,c.x,c.y,c.z));let S=j.m.get(ck);if(!S)j.m.set(ck,S=new Set());S.add(k);
+    if(++n%2000===0&&performance.now()-t0>ms)return false}
+  if(!j.ks){j.ks=[...j.m.keys()];j.i=0;j.d=[];j.C=CLV()}
+  for(const C=j.C;j.i<j.ks.length;){const ck=j.ks[j.i++],p=ck.split(',');j.d.push([ck,(cAx(C,+p[0],0)-tgt.x)**2+(cAx(C,+p[1],1)-tgt.y)**2+(cAx(C,+p[2],2)-tgt.z)**2]);
+    if(j.i%2000===0&&performance.now()-t0>ms)return false}
+  CBK=j.m;CBKlo=j.lo;RBJ=null;PQ=j.d.sort((x,y)=>x[1]-y[1]).map(x=>x[0]);return true}
+function makePQ(){const C=CLV(),cen=ck=>{const p=ck.split(',').map(Number);return [cAx(C,p[0],0),cAx(C,p[1],1),cAx(C,p[2],2)]};
+  PQ=[...CBK.keys()].map(ck=>{const q=cen(ck);return[ck,(q[0]-tgt.x)**2+(q[1]-tgt.y)**2+(q[2]-tgt.z)**2]}).sort((x,y)=>x[1]-y[1]).map(x=>x[0])}
 function rebuild(){
   dropG(oldG);oldG=null;PQ=[];dropG(curG);CHK.clear();curG=new THREE.Group();scene.add(curG);
   rebucket();for(const ck of CBK.keys())buildChunk(ck);
@@ -704,12 +724,13 @@ function rebuildSoon(a,b){
   if(oldG){oldG.scale.multiplyScalar(a);oldG.position.multiplyScalar(a).add(b);dropG(curG)}
   else{oldG=curG;oldG.scale.setScalar(a);oldG.position.copy(b)}
   oldG.updateMatrixWorld(true);
-  CHK.clear();curG=new THREE.Group();curG.visible=false;scene.add(curG);rebucket();
-  const C=CLV(),cen=ck=>{const p=ck.split(',').map(Number);return [cAx(C,p[0],0),cAx(C,p[1],1),cAx(C,p[2],2)]};
-  PQ=[...CBK.keys()].map(ck=>{const q=cen(ck);return[ck,(q[0]-tgt.x)**2+(q[1]-tgt.y)**2+(q[2]-tgt.z)**2]}).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+  CHK.clear();curG=new THREE.Group();curG.visible=false;scene.add(curG);
+  if(!RBJ)bkKeep();PQ=[];
+  const hit=BKC.find(e=>e.lo===FR.lo&&e.v===W.v);
+  RBJ=hit?{m:hit.m,lo:FR.lo,one:true}:{it:W.c.entries(),m:new Map(),lo:FR.lo};
 }
-function finishSoon(){while(PQ.length)buildChunk(PQ.shift());if(oldG){dropG(oldG);oldG=null}curG.visible=true}
-function pumpSoon(){if(!PQ.length&&!oldG)return;const t0=performance.now();while(PQ.length&&performance.now()-t0<8)buildChunk(PQ.shift());if(!PQ.length)finishSoon()}
+function finishSoon(){if(RBJ)stepRB(Infinity);while(PQ.length)buildChunk(PQ.shift());if(oldG){dropG(oldG);oldG=null}curG.visible=true}
+function pumpSoon(){if(!PQ.length&&!oldG&&!RBJ)return;if(RBJ&&!stepRB(8))return;const t0=performance.now();while(PQ.length&&performance.now()-t0<8)buildChunk(PQ.shift());if(!PQ.length)finishSoon()}
 /* 変わったマスのまわりの区画だけ描き直す */
 function rebuildKeys(keys){
   if(oldG)finishSoon();
@@ -1431,7 +1452,7 @@ function loop(now){
   }
   if(goal&&!busy){tgt.lerp(goal,0.18);if(tgt.distanceTo(goal)<1e-4)goal=null}
   if(!document.body.classList.contains('d2'))reframe();
-  if(!document.body.classList.contains('out')&&!document.body.classList.contains('d2')){pumpSoon();moveKeys(performance.now());updArrows();fadeLines();placeCam();R.render(scene,cam)}requestAnimationFrame(loop);
+  if(!document.body.classList.contains('out')&&!document.body.classList.contains('d2')){pumpSoon();moveKeys(performance.now());updArrows();motion(now);fadeLines();placeCam();R.render(scene,cam)}requestAnimationFrame(loop);
 }
 
 /* ---- 起動 ---- */
