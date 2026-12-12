@@ -2402,6 +2402,7 @@ async function seedSamples(){
   if(!store.get('ix.seed.castle',false)){try{const cells=makeCastle();await DB.put({id:newId(),name:'洋風のお城（見本）',mode:'3d',created:Date.now(),updated:Date.now()-300,cells,lapse:null,count:cells.length,res:'1 〜 1/16'});store.set('ix.seed.castle',true)}catch(e){}}
   /* スノードームと灯台の見本：作り直したら版を上げて入れかえる */
   if(!store.get('ix.seed.sgl2',false)){try{for(const w of await DB.all())if(w.name==='スノードームと灯台（見本）')await DB.del(w.id);await DB.put({id:newId(),name:'スノードームと灯台（見本）',mode:'3d',created:Date.now(),updated:Date.now()-100,cells:[],src:['snowglobe-lighthouse-0.json?v=2','snowglobe-lighthouse-1.json?v=2','snowglobe-lighthouse-2.json?v=2'],lapse:null,count:370000,res:'1 〜 1/2048'});store.set('ix.seed.sgl',true);store.set('ix.seed.sgl2',true)}catch(e){}}
+  if(!store.get('ix.seed.osaka16',false)){try{await DB.put({id:newId(),name:'大阪駅（見本）',mode:'3d',created:Date.now(),updated:Date.now()-50,cells:[],src:['osaka-station-0.json?v=1','osaka-station-1.json?v=1','osaka-station-2.json?v=1'],lapse:null,count:148687,res:'1 〜 1/4'});store.set('ix.seed.osaka16',true)}catch(e){}}
   if($('#start').classList.contains('home')){H.all=await DB.all();renderHome()}
 }
 
