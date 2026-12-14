@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Infixel</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="Infixel">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 静かなギャラリー。言葉は最小、作品だけが光る
@@ -24,6 +29,7 @@ button.on{background:#fff;color:#000}
 button:disabled{opacity:.3;cursor:default}
 svg.i{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #top{position:fixed;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:2px;padding:5px 5px 5px 14px;border-radius:16px}
+@media(max-width:480px){#top>button{min-width:35px}#top{padding-left:8px}}
 .logo{font-weight:600;font-size:16px;margin-right:auto}
 #wName,#name2{min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .svst{margin:0 auto 0 8px;font-size:11px;opacity:.55;white-space:nowrap;transition:opacity .4s}.svst.off{opacity:0}
@@ -32,6 +38,10 @@ svg.i{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:currentColor;s
 /* スマホ：保存の表示は上のバーの下に小さく出し、題名の場所を取らない */
 @media (max-width:600px){.svst{position:absolute;top:100%;left:52px;margin:6px 0 0;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.55);opacity:.8;pointer-events:none}.svst.off{opacity:0}#wName,#name2{flex:1 1 auto;min-width:40px}}
 .logo span{color:var(--mute);font-weight:400;font-size:12px;margin-left:6px}
+.bgmv{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:13px;color:#fff}.bgmv input{flex:1;min-width:90px;accent-color:#fff}
+#dockFold{position:absolute;top:-30px;right:14px;width:34px;height:22px;border-radius:11px;border:0;background:rgba(18,18,20,.85);color:#fff;font-size:13px;line-height:22px;padding:0;cursor:pointer;z-index:2}
+body.dockmin #dock>.row{display:none}body.dockmin #dock{width:auto;padding:0;background:transparent!important;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:transparent;box-shadow:none}body.dockmin #dockFold{position:static;width:56px;height:30px;border-radius:15px;font-size:15px}
+#drawSt{position:fixed;right:16px;top:66px;font-size:11px;color:rgba(255,255,255,.7);background:rgba(18,18,20,.55);padding:3px 8px;border-radius:9px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:5}#drawSt.on{opacity:1}
 #dock{background:rgba(18,18,20,.62)!important;position:fixed;left:50%;transform:translate(calc(-50% + var(--dx,0px)),var(--dy,0px));bottom:12px;width:min(640px,calc(100% - 20px));border-radius:22px;padding:8px;display:grid;gap:6px}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
 .seg{display:flex;background:rgba(255,255,255,.06);border-radius:13px;padding:2px;gap:2px;flex-wrap:wrap;justify-content:center}
@@ -237,6 +247,13 @@ body.d2 #view,body.d2 #top,body.d2 #dock,body.d2 #hint,body.d2 #selbar,body.d2 #
 #ebgPop{top:64px;bottom:auto;width:auto;left:auto;right:12px;transform:none}
 #ebgPop .ebrow{display:flex;gap:8px;align-items:center}#ebgPop button,#ebgPop label{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;cursor:pointer}
 #ebgPop button.on{background:rgba(255,255,255,.18)}#ebgPop input{width:30px;height:30px;border:0;padding:0;background:none;cursor:pointer}
+#joy,#wUD{display:none}
+body.walk #joy{display:block;position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 120px);width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.45);z-index:30;touch-action:none}
+#joyK{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.75)}
+body.walk #wUD{display:flex;flex-direction:column;gap:10px;position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 128px);z-index:30}
+#wUD button{width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;font-size:18px;touch-action:none}
+#walkQ.on{background:#fff;color:#000}
+@media (hover:hover) and (pointer:fine){body.walk #joy,body.walk #wUD{display:none}}
 </style>
 </head>
 <body class="out">
@@ -277,6 +294,8 @@ body.d2 #view,body.d2 #top,body.d2 #dock,body.d2 #hint,body.d2 #selbar,body.d2 #
   <div class="logo" id="wName" style="margin-right:0">infixel</div><span class="svst" id="saveSt"></span>
   <button id="undo" aria-label="元に戻す" title="元に戻す"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button id="redo" aria-label="やり直す" title="やり直す"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button id="homeQ" aria-label="元の視点" title="元の視点に戻る"><svg class="i" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg></button>
+  <button id="walkQ" aria-label="歩くモード" title="歩くモード（自分の目で見回す）"><svg class="i" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v4"/><path d="M8 11l3-3 3 1 2 3"/><path d="M12 8l-1 7"/></svg></button>
   <button id="home" aria-label="視点" title="視点（正面・横・上・見るモード）"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <button id="ebgBtn" aria-label="背景を切り替える" title="背景（押すと切り替え・長押しで色を選ぶ）・Bキー"><span class="ebsw"></span></button>
   <button id="capBtn" aria-label="撮影" title="撮影"><svg class="i"><use href="#i-cam"/></svg></button>
@@ -285,7 +304,9 @@ body.d2 #view,body.d2 #top,body.d2 #dock,body.d2 #hint,body.d2 #selbar,body.d2 #
 </header>
 <div id="hint">パソコン：左で作る（なぞると範囲）／右ドラッグで回す／ホイールで拡大／ホイールを押してドラッグで移動。スマホ：すぐ指を動かすと回る／少し押さえてからなぞると範囲／2本指で移動と拡大。</div>
 
+<div id="drawSt">描画中…</div>
 <nav id="dock" class="glass">
+  <button id="dockFold" aria-label="道具をたたむ" title="道具をたたむ／広げる">▾</button>
   <div class="row">
     <div class="seg" id="modes">
       <button data-m="place" class="on" title="置く" aria-label="置く"><svg class="i"><use href="#i-place"/></svg></button><button data-m="erase" title="消す" aria-label="消す"><svg class="i"><use href="#i-erase"/></svg></button><button data-m="paint" title="面を塗る" aria-label="面を塗る"><svg class="i"><use href="#i-paint"/></svg></button><button data-m="sel" title="範囲を選ぶ" aria-label="範囲を選ぶ"><svg class="i"><use href="#i-sel"/></svg></button><button id="toolBtn" title="便利ツール（直線・分割・色を吸う・均す）" aria-label="便利ツール"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M17 14v6M14 17h6"/></svg></button>
@@ -342,12 +363,15 @@ body.d2 #view,body.d2 #top,body.d2 #dock,body.d2 #hint,body.d2 #selbar,body.d2 #
   <h3>見た目</h3>
   <button data-a="edges">ブロックの線：表示中</button>
   <button data-a="efade">遠くの細かい線を薄くする：オン</button>
+  <button data-a="mvln">動かす間の線：消す</button>
   <button data-a="dockreset">下の道具を元の位置に戻す</button>
   <h3>操作</h3>
   <button data-a="zsp">ズームの速さ：ふつう</button>
   <p class="keys">移動：W A S D ／ 上：スペース ／ 下：シフト<br>ブロックの細かさ：シフト＋ホイール<br>範囲を伸ばす：X Y Z を押してマウスを動かす<br>コピー Ctrl+C ／ 貼る Ctrl+V ／ 回す R</p>
   <h3>音</h3>
   <button data-a="sfx">効果音：オン</button>
+  <button data-a="bgm">BGM：なし</button>
+  <label class="bgmv"><span>BGMの音量</span><input type="range" id="bgmVol" min="0" max="100" step="5" value="50" aria-label="BGMの音量"></label>
   <h3>作品</h3>
   <button data-a="new">白紙にする</button>
   <button data-a="lang">言語：日本語（English）</button>
@@ -492,6 +516,7 @@ body.d2 #view,body.d2 #top,body.d2 #dock,body.d2 #hint,body.d2 #selbar,body.d2 #
 <div id="ld" role="status" aria-label="読み込み中"><canvas id="ldCv"></canvas><div class="ldt">LOADING</div></div>
 <div id="toast" class="glass"></div>
 
+<div id="joy" aria-label="移動"><div id="joyK"></div></div><div id="wUD"><button id="wUp" aria-label="上へ">▲</button><button id="wDn" aria-label="下へ">▼</button></div>
 <script src="three.min.js?v=r128"></script>
 <script id="engine">
 {
@@ -610,7 +635,7 @@ function bkAdd(k,on){const[l,x,y,z]=keyArr(k),ck=chK(chOf(l,x,y,z));let S=CBK.ge
 function buildChunk(ck){
   const old=CHK.get(ck);if(old){for(const o of old.all){curG.remove(o);o.geometry.dispose();if(o.isLineSegments)o.material.dispose()}CHK.delete(ck)}
   const S=CBK.get(ck);if(!S||!S.size)return;
-  const nT=()=>({P:[],NR:[],C:[],I:[],qc:[],qf:[]}),O=nT(),GT={},L=[];let minS=1e9;
+  const nT=()=>({P:[],NR:[],C:[],I:[],qc:[],qf:[]}),O=nT(),GT={},LB={};let minS=1e9;
   const isG=c=>c.f.px.length>7||c.f.py.length>7;
   const LL=FR.lo+LODD,prox=new Map();
   const emit=(c,cull,proxy)=>{
@@ -628,7 +653,7 @@ function buildChunk(ck){
       }
       I.push(b,b+1,b+2,b,b+2,b+3);T.qc.push(proxy?null:c);T.qf.push(fi);
     });
-    if(vis&&!clip&&!proxy&&st.edges&&c.l<=LL){minS=Math.min(minS,sl)}if(vis&&!clip&&!proxy&&st.edges&&c.l<=LL)for(const [a,b] of ED)for(const q of [a,b])L.push(q&1?mxv[0]:mn[0],q>>1&1?mxv[1]:mn[1],q>>2&1?mxv[2]:mn[2]);
+    if(vis&&!clip&&!proxy&&st.edges&&c.l<=LL){minS=Math.min(minS,sl)}if(vis&&!clip&&!proxy&&st.edges&&c.l<=LL){const L=LB[sl]||(LB[sl]=[]);for(const [a,b] of ED)for(const q of [a,b])L.push(q&1?mxv[0]:mn[0],q>>1&1?mxv[1]:mn[1],q>>2&1?mxv[2]:mn[2])}
   };
   for(const k of S){const c=W.c.get(k);if(!c)continue;
     if(c.l>LL){const d=2**(c.l-LL),x=Math.floor(c.x/d),y=Math.floor(c.y/d),z=Math.floor(c.z/d),pk=K(LL,x,y,z);if(!prox.has(pk))prox.set(pk,{l:LL,x,y,z,f:c.f});continue}
@@ -641,16 +666,15 @@ function buildChunk(ck){
   for(const [T,mat] of [[O,MAT],...Object.entries(GT).map(([k,T])=>[T,gmat(k)])]){if(!T.I.length)continue;const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(T.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(T.NR,3));g.setAttribute('color',new THREE.Float32BufferAttribute(T.C,3));g.setIndex(T.I);
     const m=new THREE.Mesh(g,mat);m.userData={qc:T.qc,qf:T.qf};if(mat!==MAT)m.renderOrder=2;all.push(m)}
-  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));
-  const ln=new THREE.LineSegments(lg,LMAT.clone());
-  if(L.length){let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(let i=0;i<L.length;i+=3)for(let k=0;k<3;k++){a[k]=Math.min(a[k],L[i+k]);b[k]=Math.max(b[k],L[i+k])}ln.userData={minS,c:new THREE.Vector3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)}}
-  all.push(ln);
+  for(const sk in LB){const L=LB[sk];if(!L.length)continue;   // 線はブロックの大きさごとに分ける（同じ大きさなら同じ濃さになる）
+    const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));const ln=new THREE.LineSegments(lg,LMAT.clone());
+    let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(let i=0;i<L.length;i+=3)for(let k=0;k<3;k++){a[k]=Math.min(a[k],L[i+k]);b[k]=Math.max(b[k],L[i+k])}ln.userData={minS:+sk,c:new THREE.Vector3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)};all.push(ln)}
   curG.add(...all);CHK.set(ck,{all});
 }
 async function buildChunkA(ck){let __n=0;
   const old=CHK.get(ck);if(old){for(const o of old.all){curG.remove(o);o.geometry.dispose();if(o.isLineSegments)o.material.dispose()}CHK.delete(ck)}
   const S=CBK.get(ck);if(!S||!S.size)return;
-  const nT=()=>({P:[],NR:[],C:[],I:[],qc:[],qf:[]}),O=nT(),GT={},L=[];let minS=1e9;
+  const nT=()=>({P:[],NR:[],C:[],I:[],qc:[],qf:[]}),O=nT(),GT={},LB={};let minS=1e9;
   const isG=c=>c.f.px.length>7||c.f.py.length>7;
   const LL=FR.lo+LODD,prox=new Map();
   const emit=(c,cull,proxy)=>{
@@ -668,7 +692,7 @@ async function buildChunkA(ck){let __n=0;
       }
       I.push(b,b+1,b+2,b,b+2,b+3);T.qc.push(proxy?null:c);T.qf.push(fi);
     });
-    if(vis&&!clip&&!proxy&&st.edges&&c.l<=LL){minS=Math.min(minS,sl)}if(vis&&!clip&&!proxy&&st.edges&&c.l<=LL)for(const [a,b] of ED)for(const q of [a,b])L.push(q&1?mxv[0]:mn[0],q>>1&1?mxv[1]:mn[1],q>>2&1?mxv[2]:mn[2]);
+    if(vis&&!clip&&!proxy&&st.edges&&c.l<=LL){minS=Math.min(minS,sl)}if(vis&&!clip&&!proxy&&st.edges&&c.l<=LL){const L=LB[sl]||(LB[sl]=[]);for(const [a,b] of ED)for(const q of [a,b])L.push(q&1?mxv[0]:mn[0],q>>1&1?mxv[1]:mn[1],q>>2&1?mxv[2]:mn[2])}
   };
   for(const k of S){if(++__n%3000===0)await frameY();const c=W.c.get(k);if(!c)continue;
     if(c.l>LL){const d=2**(c.l-LL),x=Math.floor(c.x/d),y=Math.floor(c.y/d),z=Math.floor(c.z/d),pk=K(LL,x,y,z);if(!prox.has(pk))prox.set(pk,{l:LL,x,y,z,f:c.f});continue}
@@ -681,26 +705,26 @@ async function buildChunkA(ck){let __n=0;
   for(const [T,mat] of [[O,MAT],...Object.entries(GT).map(([k,T])=>[T,gmat(k)])]){if(!T.I.length)continue;const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(T.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(T.NR,3));g.setAttribute('color',new THREE.Float32BufferAttribute(T.C,3));g.setIndex(T.I);
     const m=new THREE.Mesh(g,mat);m.userData={qc:T.qc,qf:T.qf};if(mat!==MAT)m.renderOrder=2;all.push(m)}
-  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));
-  const ln=new THREE.LineSegments(lg,LMAT.clone());
-  if(L.length){let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(let i=0;i<L.length;i+=3)for(let k=0;k<3;k++){a[k]=Math.min(a[k],L[i+k]);b[k]=Math.max(b[k],L[i+k])}ln.userData={minS,c:new THREE.Vector3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)}}
-  all.push(ln);
+  for(const sk in LB){const L=LB[sk];if(!L.length)continue;   // 線はブロックの大きさごとに分ける（同じ大きさなら同じ濃さになる）
+    const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));const ln=new THREE.LineSegments(lg,LMAT.clone());
+    let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(let i=0;i<L.length;i+=3)for(let k=0;k<3;k++){a[k]=Math.min(a[k],L[i+k]);b[k]=Math.max(b[k],L[i+k])}ln.userData={minS:+sk,c:new THREE.Vector3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)};all.push(ln)}
   curG.add(...all);CHK.set(ck,{all});
 }
 /* 全部描き直す（枠が変わったとき・作品を開いたとき） */
 /* 遠くの細かい線を薄く：区画のいちばん小さいマスが画面で何ピクセルに見えるかで、線の濃さを決める */
-st.efade=store.get('ix.efade',true);const TOUCH=matchMedia('(pointer:coarse)').matches;let fadeN=0;const tmpV=new THREE.Vector3();
+st.efade=store.get('ix.efade',true);st.mvln=store.get('ix.mvln',true);const TOUCH=matchMedia('(pointer:coarse)').matches;let fadeN=0;const tmpV=new THREE.Vector3();
 /* 動かしている間は線を消し、スマホでは画面のきめも少し下げる。止まったら元に戻す */
 const PR0=Math.min(2,devicePixelRatio||1);const MV={k:'',t:0,on:false,hid:false};
-function motion(now){const k=tgt.x+','+tgt.y+','+tgt.z+','+sph.r+','+sph.th+','+sph.ph+','+FR.lo;if(k!==MV.k){MV.k=k;MV.t=now}
+function motion(now){if(!st.mvln&&!(TOUCH&&PR0>1)){MV.on=false;return}const k=tgt.x+','+tgt.y+','+tgt.z+','+sph.r+','+sph.th+','+sph.ph+','+FR.lo;if(k!==MV.k){MV.k=k;MV.t=now}
   const m=!busy&&!anim&&now-MV.t<220;if(m===MV.on)return;MV.on=m;MV.hid=false;
   if(TOUCH&&PR0>1){R.setPixelRatio(m?1:PR0);resize()}}
 function fadeLines(){
-  if(MV.on){if(!MV.hid||(fadeN++)%6===0){for(const G of [curG,oldG])if(G)for(const o of G.children)if(o.isLineSegments&&o.userData.c)o.visible=false;MV.hid=true}return}
-  if(MV.hid===false&&MV.k){MV.hid=null;fadeN=0}
-  if((fadeN++)%6)return;const H=cv.clientHeight||600,k=H/(2*Math.tan(cam.fov*Math.PI/360));
-  for(const o of curG.children){if(!o.isLineSegments||!o.userData.c)continue;if(!st.efade){o.material.opacity=.28;o.visible=true;continue}
-    const d=tmpV.copy(o.userData.c).applyMatrix4(curG.matrixWorld).distanceTo(cam.position),px=o.userData.minS*k/Math.max(d,1e-6),a=Math.max(0,Math.min(1,TOUCH?(px-7)/12:(px-3)/9));o.material.opacity=.28*a;o.visible=a>0.02}}
+  if(MV.on&&st.mvln){if(!MV.hid||(fadeN++)%6===0){for(const G of [curG,oldG])if(G)for(const o of G.children)if(o.isLineSegments&&o.userData.c)o.visible=false;MV.hid=true}return}
+  if(MV.hid===false&&MV.k){MV.hid=null;fadeN=0;MV.s=performance.now()}
+  const up=MV.s?Math.min(1,(performance.now()-MV.s)/250):1;if(up>=1)MV.s=0;
+  if((fadeN++)%6&&!MV.s)return;const H=cv.clientHeight||600,k=H/(2*Math.tan(cam.fov*Math.PI/360));
+  for(const o of curG.children){if(!o.isLineSegments||!o.userData.c)continue;if(!st.efade){o.material.opacity=.28*up;o.visible=true;continue}
+    const d=tmpV.copy(o.userData.c).applyMatrix4(curG.matrixWorld).distanceTo(cam.position),px=o.userData.minS*k/Math.max(d,1e-6),a=Math.max(0,Math.min(1,TOUCH?(px-7)/12:(px-3)/9));o.material.opacity=.28*a*up;o.visible=a>0.02}}
 function dropG(G){if(!G)return;scene.remove(G);G.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isLineSegments&&o.material!==LMAT)o.material.dispose()})}
 function rebucket(){CBK=new Map();for(const[k,c]of W.c){const ck=chK(chOf(c.l,c.x,c.y,c.z));let S=CBK.get(ck);if(!S)CBK.set(ck,S=new Set());S.add(k)}CBKlo=FR.lo}
 /* 枠を変えたときの仕分けは、止まらないように少しずつ進める。前に行った枠の仕分けは2つまで覚えておく */
@@ -770,7 +794,10 @@ function placeFloor(){
 const HOME={th:0.75,ph:1.05,r:30};
 const sph={...HOME},tgt=new THREE.Vector3(0,2,0);
 globalThis.IXD={FR,toL,toG,get tgt(){return tgt},sph,W:()=>W};
+let WALK=null;const _wd=new THREE.Vector3();
+const wDir=()=>_wd.set(-Math.sin(sph.ph)*Math.sin(sph.th),-Math.cos(sph.ph),-Math.sin(sph.ph)*Math.cos(sph.th));
 function placeCam(){
+  if(WALK){cam.position.copy(WALK.E);tgt.copy(WALK.E).addScaledVector(wDir(),1);cam.lookAt(tgt);return}
   const P=()=>cam.position.set(tgt.x+sph.r*Math.sin(sph.ph)*Math.sin(sph.th),tgt.y+sph.r*Math.cos(sph.ph),tgt.z+sph.r*Math.sin(sph.ph)*Math.cos(sph.th));
   P();
   cam.lookAt(tgt);
@@ -839,6 +866,18 @@ function commit(fn,quiet){
 /* 効果音：ブラウザ内蔵のWeb Audioで合成（音声ファイルなし）。細かいブロックほど高い音 */
 let AC=null,NB=null,sfxOn=store.get('ix.sfx',true);
 const ZSP=[['ゆっくり',0.8],['ふつう',1.6],['はやい',2.6]];let zsp=store.get('ix.zsp',1);const ZM=()=>ZSP[zsp][1],ZP=()=>0.6+0.4*ZM();  /* ズームの速さ（設定で切り替え） */
+/* BGM：設定で選んで、つなぎ目なしで繰り返し流す。音量は効果音と別に調整できる */
+const BGMS=[['','なし'],['shishiodoshi','ししおどし'],['yomu','読む'],['whitenoise','ホワイトノイズ'],['tsukuru','作る'],['shizuku','しずく'],['naderu','なでる'],['kodou','鼓動'],['drive','ドライブ']];
+let bgmId=store.get('ix.bgm',''),bgmVol=store.get('ix.bgmVol',0.5),bgmSrc=null,bgmG=null,bgmTok=0;const bgmBuf={};
+if(!BGMS.some(b=>b[0]===bgmId))bgmId='';
+function bgmLabel(){const n=(BGMS.find(b=>b[0]===bgmId)||BGMS[0])[1];document.querySelectorAll('[data-a=bgm]').forEach(b=>b.textContent='BGM：'+n)}
+async function bgmPlay(){const tok=++bgmTok;try{if(bgmSrc){try{bgmSrc.stop()}catch(e){}bgmSrc=null}if(!bgmId)return;
+  AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')await AC.resume();
+  if(!bgmG){bgmG=AC.createGain();bgmG.connect(AC.destination)}bgmG.gain.value=bgmVol;
+  let b=bgmBuf[bgmId];if(!b){const r=await fetch('bgm/'+bgmId+'.mp3?v=1');const ab=await r.arrayBuffer();b=bgmBuf[bgmId]=await new Promise((ok,ng)=>AC.decodeAudioData(ab,ok,ng))}
+  if(tok!==bgmTok)return;const s=AC.createBufferSource();s.buffer=b;s.loop=true;s.connect(bgmG);s.start();bgmSrc=s}catch(e){}}
+addEventListener('pointerdown',()=>{if(bgmId&&!bgmSrc&&!bgmPlay.t){bgmPlay.t=1;bgmPlay().finally(()=>bgmPlay.t=0)}},true);
+const bgmInit=()=>{bgmLabel();const v=document.getElementById('bgmVol');if(v){v.value=Math.round(bgmVol*100);v.addEventListener('input',()=>{bgmVol=v.value/100;store.set('ix.bgmVol',bgmVol);if(bgmG)bgmG.gain.value=bgmVol});['pointerdown','click'].forEach(t=>v.addEventListener(t,e=>e.stopPropagation()))}};if(document.readyState==='loading')addEventListener('DOMContentLoaded',bgmInit);else bgmInit();
 function sfx(m,n=1){
   if(!sfxOn||sfx.mute)return;
   try{
@@ -1145,8 +1184,8 @@ cv.addEventListener('pointerdown',e=>{
   if(ptrs.size===1){
     down={x:e.clientX,y:e.clientY,moved:false,btn:e.button,act:'orbit'};
     if(e.button===1||e.altKey||(e.button===2&&e.shiftKey))down.act='pan';
-    else if(!st.look&&arrowDown(e)){down.act='arrow'}
-    else if(st.look){}
+    else if(!st.look&&!WALK&&arrowDown(e)){down.act='arrow'}
+    else if(st.look||WALK){}
     else if(e.button===0&&!busy&&!capOn()&&st.mode==='line'){const h=pick(e);if(h){const L=Math.max(4,st.lv);down.act='line';lineD={L,g:lineP&&lineP.L===L?lineP.g:gp(L,h.p,h.n,sz(L)/2),p:h.p.clone(),n:h.n}}}
     else if(e.button===0&&!busy&&!capOn()&&['place','erase','paint','sel'].includes(st.mode)){
       const h=pick(e);if(h&&(h.cell||st.mode==='place'||st.mode==='sel')){
@@ -1155,7 +1194,7 @@ cv.addEventListener('pointerdown',e=>{
       }
     }
     const cx=e.clientX,cy=e.clientY,touch=e.pointerType!=='mouse';
-    down.lp=setTimeout(()=>{if(down&&!down.moved&&ptrs.size===1){down.done=true;focusAt({clientX:cx,clientY:cy})}},touch?800:550);
+    down.lp=setTimeout(()=>{if(down&&!down.moved&&ptrs.size===1&&!WALK){down.done=true;focusAt({clientX:cx,clientY:cy})}},touch?800:550);
   }else{
     if(down){clearTimeout(down.lp);clearTimeout(down.rt);down.moved=true;down.act='multi'}
     drag=null;ghost.visible=false;pinch=dist();mid=midP();multi={t:performance.now(),moved:false};
@@ -1169,7 +1208,9 @@ cv.addEventListener('pointermove',e=>{
   const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
   if(ptrs.size>=2){
     if(busy)return;
-    const d=dist(),c=midP();sph.r=clamp(sph.r*Math.pow(pinch/d,ZP()),0.01,FR.lo>-2?400:200);
+    const d=dist(),c=midP();
+    if(WALK){const f=wDir(),m=cam.matrixWorld.elements,k=WALK.sp*0.004;WALK.E.addScaledVector(f,(d-pinch)*k*2);WALK.E.x+=(-(c.x-mid.x)*m[0]+(c.y-mid.y)*m[4])*k;WALK.E.y+=(-(c.x-mid.x)*m[1]+(c.y-mid.y)*m[5])*k;WALK.E.z+=(-(c.x-mid.x)*m[2]+(c.y-mid.y)*m[6])*k;pinch=d;mid=c;if(multi)multi.moved=true;return}
+    zoomAt(c.x,c.y,Math.pow(pinch/d,ZP()));
     {const dx=c.x-mid.x,dy=c.y-mid.y,k=sph.r*0.0016,m=cam.matrixWorld.elements;tgt.x+=(-dx*m[0]+dy*m[4])*k;tgt.y+=(-dx*m[1]+dy*m[5])*k;tgt.z+=(-dx*m[2]+dy*m[6])*k;goal=null}   // 2本指は中心ごと移動
     if(multi&&(Math.abs(d-pinch)>2||Math.hypot(c.x-mid.x,c.y-mid.y)>2))multi.moved=true;
     pinch=d;mid=c;return;
@@ -1184,7 +1225,7 @@ cv.addEventListener('pointermove',e=>{
   if(down.act==='pan'){
     const k=sph.r*0.0016,m=cam.matrixWorld.elements;
     tgt.x+=(-dx*m[0]+dy*m[4])*k;tgt.y+=(-dx*m[1]+dy*m[5])*k;tgt.z+=(-dx*m[2]+dy*m[6])*k;goal=null;
-  }else if(down.act==='orbit'){sph.th-=dx*0.008;sph.ph=clamp(sph.ph-dy*0.008,0.05,3.09)}
+  }else if(down.act==='orbit'){const k=WALK?0.005:0.008;sph.th-=dx*k;sph.ph=clamp(sph.ph-dy*k,0.05,3.09)}
 });
 let LT={t:0,x:0,y:0};   // 2回たたく（見るモード・何もない所）で元の視点へ
 const up=e=>{
@@ -1197,8 +1238,8 @@ const up=e=>{
     else if(down.act==='edit'&&down.moved)dragEnd();
     else if(down.act==='line'&&down.moved){if(lineD&&lineD.g1){lineP=null;placeLine(lineD.L,lineD.g,lineD.g1)}lineGuide.visible=false;ghost.visible=false;lineD=null}
     else if(!down.moved&&!down.done){const now=performance.now();
-      if(e.pointerType!=='mouse'&&now-LT.t<320&&Math.hypot(e.clientX-LT.x,e.clientY-LT.y)<40&&(st.look||!pick(e))){LT.t=0;resetView();toast('元の視点に戻しました')}
-      else{LT={t:now,x:e.clientX,y:e.clientY};if(down.btn===1)focusAt(e);else if(down.btn===0&&!st.look)tap(e)}}
+      if(e.pointerType!=='mouse'&&now-LT.t<320&&Math.hypot(e.clientX-LT.x,e.clientY-LT.y)<40&&!WALK&&(st.look||!pick(e))){LT.t=0;resetView();toast('元の視点に戻しました')}
+      else{LT={t:now,x:e.clientX,y:e.clientY};if(down.btn===1)focusAt(e);else if(down.btn===0&&!st.look&&!WALK)tap(e)}}
   }
   if(!ptrs.size){if(down){clearTimeout(down.lp);clearTimeout(down.rt)}down=null;AD=null;if(drag){drag=null;ghost.visible=false}if(lineD){lineD=null;lineGuide.visible=false}}
 };
@@ -1207,7 +1248,14 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 /* ホイール：ふつうは拡大・縮小。シフト（またはAlt）を押しながら回すと、置くブロックの細かさを変える（下へ回す＝細かく） */
 let whlAcc=0,shWheel=false;   /* シフト＋ホイール中は、シフトで下へ動かない */
 function wheelSize(e,fine,big){const d=e.deltaY||e.deltaX;whlAcc+=d;if(Math.abs(whlAcc)<40)return;const b=$(whlAcc>0?fine:big);whlAcc=0;if(b)b.click()}
-cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey||e.altKey){shWheel=true;wheelSize(e,'#szFine','#szBig');return}if(!busy)sph.r=clamp(sph.r*Math.exp(e.deltaY*0.0012*ZM()),0.01,FR.lo>-2?400:200)},{passive:false});
+/* 寄る・離れるは、指（マウス）のある方向へ。見る中心もいっしょに動くので、奥へ進んでいける */
+const _zd=new THREE.Vector3(),_zf=new THREE.Vector3(),_zp=new THREE.Vector3();
+function zoomAt(cx,cy,k){if(WALK){WALK.E.addScaledVector(wDir(),(1-k)*WALK.sp*1.5);return}const r0=sph.r,raw=r0*k,r1=clamp(raw,0.5,FR.lo>-2?400:200),rc=cv.getBoundingClientRect();
+  _zd.set((cx-rc.left)/rc.width*2-1,-(cy-rc.top)/rc.height*2+1,0.5).unproject(cam).sub(cam.position).normalize();
+  _zf.copy(tgt).sub(cam.position).normalize();
+  _zp.copy(cam.position).addScaledVector(_zd,r0/Math.max(_zd.dot(_zf),0.2));
+  tgt.sub(_zp).multiplyScalar(r1/r0).add(_zp);if(raw<0.5)tgt.addScaledVector(_zf,0.5-raw);sph.r=r1;goal=null}
+cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey||e.altKey){shWheel=true;wheelSize(e,'#szFine','#szBig');return}if(!busy)zoomAt(e.clientX,e.clientY,Math.exp(e.deltaY*0.0012*ZM()))},{passive:false});
 
 /* ---- UI ---- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1600)}
@@ -1283,7 +1331,9 @@ $('#allBtn').onclick=()=>{st.all=!st.all;$('#allBtn').classList.toggle('on',st.a
 $('#regBtn').onclick=()=>{setMode('reg');closePops();toast('登録するブロックをタップ')};
 $('#undo').onclick=()=>stepHist(undo,redo);
 $('#redo').onclick=()=>stepHist(redo,undo);
-function resetView(){goal=null;if(FR.lo>-2)setFrame(-2,true);Object.assign(sph,HOME);tgt.set(0,2,0)}
+function resetView(){if(WALK)setWalk(false);goal=null;if(FR.lo>-2)setFrame(-2,true);Object.assign(sph,HOME);tgt.set(0,2,0)}
+const setDockMin=m=>{document.body.classList.toggle('dockmin',m);$('#dockFold').textContent=m?'▴':'▾';store.set('ix.dockmin',m)};$('#dockFold').addEventListener('pointerdown',e=>e.stopPropagation());$('#dockFold').onclick=e=>{e.stopPropagation();setDockMin(!document.body.classList.contains('dockmin'))};setDockMin(store.get('ix.dockmin',false));
+$('#homeQ').onclick=()=>{resetView();toast('元の視点に戻しました')};
 /* 視点：元の視点／正面・横・上（今見ている中心のまま向きだけ変える）／見るモード */
 $('#home').onclick=()=>{const r=$('#home').getBoundingClientRect();$('#viewPop').style.top=(r.bottom+8)+'px';toggle('#viewPop')};
 $('#viewPop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;goal=null;
@@ -1291,11 +1341,29 @@ $('#viewPop').addEventListener('click',e=>{const b=e.target.closest('button');if
   else if(v==='front'){sph.th=0;sph.ph=Math.PI/2-0.001}else if(v==='side'){sph.th=Math.PI/2;sph.ph=Math.PI/2-0.001}else if(v==='top'){sph.ph=0.05}
   else if(v==='look'){st.look=!st.look;b.setAttribute('aria-pressed',st.look);$('#home').classList.toggle('on',st.look);toast(st.look?'見るモード：ドラッグで回すだけ（置かない）':'見るモード：オフ');return}
   closePops()});
+
+/* 歩くモード：自分の目を中心に見回す（作るモードと切り替え） */
+const JOY={x:0,y:0,up:0};
+function setWalk(on){
+  if(on&&!WALK){goal=null;placeCam();WALK={E:cam.position.clone(),sp:clamp(sph.r*0.25,0.4,30),r:sph.r};document.body.classList.add('walk');toast(TOUCH?'歩くモード：左下で移動／なぞって見回す':'歩くモード：W A S D で移動／ドラッグで見回す')}
+  else if(!on&&WALK){const E=WALK.E.clone(),R=WALK.r;WALK=null;tgt.copy(E).addScaledVector(wDir(),R);sph.r=R;JOY.x=JOY.y=JOY.up=0;document.body.classList.remove('walk');toast('作るモードに戻りました')}
+  const b=$('#walkQ');if(b)b.classList.toggle('on',!!WALK)}
+$('#walkQ').onclick=()=>setWalk(!WALK);
+{const j=$('#joy'),k=$('#joyK');let id=null,cx=0,cy=0;
+ j.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();id=e.pointerId;try{j.setPointerCapture(id)}catch(_){};const r=j.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;mvJ(e)});
+ const mvJ=e=>{if(e.pointerId!==id)return;let dx=e.clientX-cx,dy=e.clientY-cy;const m=Math.hypot(dx,dy),R=44;if(m>R){dx*=R/m;dy*=R/m}JOY.x=dx/R;JOY.y=dy/R;k.style.transform='translate('+dx+'px,'+dy+'px)'};
+ j.addEventListener('pointermove',mvJ);
+ const end=e=>{if(e.pointerId!==id)return;id=null;JOY.x=JOY.y=0;k.style.transform=''};j.addEventListener('pointerup',end);j.addEventListener('pointercancel',end);
+ for(const[sel,v]of[['#wUp',1],['#wDn',-1]]){const b=$(sel);b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){};JOY.up=v});const st0=()=>{JOY.up=0};b.addEventListener('pointerup',st0);b.addEventListener('pointercancel',st0)}}
 $('#menuBtn').onclick=()=>toggle('#menu');$('#setBtn').onclick=()=>toggle('#setPop');
 /* WASDで前後左右、Q・Eで下・上に、見る中心ごと動く */
 const HELD=new Set(),MVK={KeyW:1,KeyA:1,KeyS:1,KeyD:1,KeyQ:1,KeyE:1,Space:1,ShiftLeft:1,ShiftRight:1};
 addEventListener('keyup',e=>{HELD.delete(e.code);if(e.key==='Shift')shWheel=false});addEventListener('blur',()=>HELD.clear());
-let mvT=0;function moveKeys(now){const dt=Math.min(0.05,(now-(mvT||now))/1000);mvT=now;if(!HELD.size)return;
+let mvT=0;function moveKeys(now){const dt=Math.min(0.05,(now-(mvT||now))/1000);mvT=now;
+  if(WALK){const f=[-Math.sin(sph.th),0,-Math.cos(sph.th)],r=[Math.cos(sph.th),0,-Math.sin(sph.th)];let a=-JOY.y,b=JOY.x,y=JOY.up;
+    if(HELD.has('KeyW'))a+=1;if(HELD.has('KeyS'))a-=1;if(HELD.has('KeyD'))b+=1;if(HELD.has('KeyA'))b-=1;if(HELD.has('KeyE')||HELD.has('Space'))y+=1;if(HELD.has('KeyQ')||(!shWheel&&(HELD.has('ShiftLeft')||HELD.has('ShiftRight'))))y-=1;
+    const v=WALK.sp*dt;WALK.E.x+=(f[0]*a+r[0]*b)*v;WALK.E.z+=(f[2]*a+r[2]*b)*v;WALK.E.y+=y*v*0.7;return}
+  if(!HELD.size)return;
   const f=[-Math.sin(sph.th),0,-Math.cos(sph.th)],r=[Math.cos(sph.th),0,-Math.sin(sph.th)],v=sph.r*0.9*dt;let x=0,y=0,z=0;
   if(HELD.has('KeyW')){x+=f[0];z+=f[2]}if(HELD.has('KeyS')){x-=f[0];z-=f[2]}if(HELD.has('KeyD')){x+=r[0];z+=r[2]}if(HELD.has('KeyA')){x-=r[0];z-=r[2]}if(HELD.has('KeyE')||HELD.has('Space'))y+=1;if(HELD.has('KeyQ')||(!shWheel&&(HELD.has('ShiftLeft')||HELD.has('ShiftRight'))))y-=1;
   tgt.x+=x*v;tgt.y+=y*v;tgt.z+=z*v;goal=null}
@@ -1378,17 +1446,19 @@ function exportMesh(fmt){
   toast(fmt.toUpperCase()+' を書き出しました（面 '+n.toLocaleString()+' 枚）');
 }
 function menuAct(e){
-  const a=e.target.dataset.a;if(!a)return;if(!['zsp','sfx','edges','efade'].includes(a))closePops();
+  const a=e.target.dataset.a;if(!a)return;if(!['zsp','sfx','edges','efade','mvln','bgm'].includes(a))closePops();
   if(a==='png')snap();
   else if(a==='json')saveFile(stamp()+'.json',JSON.stringify({app:'Infixel',v:2,cells:W.dump()}));
   else if(a==='open')$('#file').click();
   else if(a==='zsp'){zsp=(zsp+1)%ZSP.length;store.set('ix.zsp',zsp);e.target.textContent='ズームの速さ：'+ZSP[zsp][0];toast('ズームの速さ：'+ZSP[zsp][0])}
+  else if(a==='bgm'){const i=(BGMS.findIndex(b=>b[0]===bgmId)+1)%BGMS.length;bgmId=BGMS[i][0];store.set('ix.bgm',bgmId);bgmLabel();bgmPlay()}
   else if(a==='sfx'){sfxOn=!sfxOn;store.set('ix.sfx',sfxOn);e.target.textContent='効果音：'+(sfxOn?'オン':'オフ');if(sfxOn)sfx('place')}
   else if(a==='edges'){st.edges=!st.edges;e.target.textContent='ブロックの線：'+(st.edges?'表示中':'非表示');rebuild()}
   else if(a==='new'){commit(()=>{if(!W.c.size)return false;W.clear()},true);lapse={base:[],log:[]};saveCur();toast('白紙にしました（元に戻すで復活）')}
   else if(a==='dockreset'){resetDock();toast('元の位置に戻しました')}
   else if(a==='i18nchk'){i18nCheck(!store.get('ix.i18nchk',false))}
   else if(a==='lang'){store.set('ix.lang',LANG==='en'?'ja':'en');location.reload()}
+  else if(a==='mvln'){st.mvln=!st.mvln;store.set('ix.mvln',st.mvln);e.target.textContent='動かす間の線：'+(st.mvln?'消す':'そのまま');MV.on=false;MV.hid=false}
   else if(a==='efade'){st.efade=!st.efade;store.set('ix.efade',st.efade);e.target.textContent='遠くの細かい線を薄くする：'+(st.efade?'オン':'オフ')}
   else if(a==='obj'||a==='glb'||a==='stl')exportMesh(a);
 }
@@ -1445,6 +1515,7 @@ $('#zoom').onclick=()=>record('zoom');
 $('#lapse').onclick=()=>{if(!lapse.log.length){toast('まだ記録がありません');return}record('lapse')};
 $('#vert').onclick=()=>{st.vert=!st.vert;$('#vert').classList.toggle('on',st.vert);toast(st.vert?'縦長（9:16）で録画':'画面の形で録画')};
 
+const DST={t:0,on:false};
 function loop(now){
   if(anim){
     const k=clamp((now-anim.t)/anim.d,0,1);anim.f(k);
@@ -1452,7 +1523,7 @@ function loop(now){
   }
   if(goal&&!busy){tgt.lerp(goal,0.18);if(tgt.distanceTo(goal)<1e-4)goal=null}
   if(!document.body.classList.contains('d2'))reframe();
-  if(!document.body.classList.contains('out')&&!document.body.classList.contains('d2')){pumpSoon();moveKeys(performance.now());updArrows();motion(now);fadeLines();placeCam();R.render(scene,cam)}requestAnimationFrame(loop);
+  if(!document.body.classList.contains('out')&&!document.body.classList.contains('d2')){pumpSoon();{const bz=!!RBJ||PQ.length>0;if(bz){if(!DST.t)DST.t=now;if(now-DST.t>300&&!DST.on){DST.on=true;$('#drawSt').classList.add('on')}}else if(DST.t){DST.t=0;if(DST.on){DST.on=false;$('#drawSt').classList.remove('on')}}}moveKeys(performance.now());updArrows();motion(now);fadeLines();placeCam();R.render(scene,cam)}requestAnimationFrame(loop);
 }
 
 /* ---- 起動 ---- */
@@ -2440,7 +2511,7 @@ async function seedSamples(){
   }
 })();
 if(!lapse.base){lapse.base=W.dump();lapse.log=[]}
-setColor('#FFFFFF');setSize(4);renderMine();function syncSetTexts(){$$('[data-a=sfx]').forEach(b=>b.textContent='効果音：'+(sfxOn?'オン':'オフ'));$$('[data-a=zsp]').forEach(b=>b.textContent='ズームの速さ：'+ZSP[zsp][0])}syncSetTexts();$$('[data-a=zsp]').forEach(b=>b.textContent='ズームの速さ：'+ZSP[zsp][0]);$('[data-a=efade]').textContent='遠くの細かい線を薄くする：'+(st.efade?'オン':'オフ');resize();rebuild();
+setColor('#FFFFFF');setSize(4);renderMine();function syncSetTexts(){$$('[data-a=sfx]').forEach(b=>b.textContent='効果音：'+(sfxOn?'オン':'オフ'));$$('[data-a=zsp]').forEach(b=>b.textContent='ズームの速さ：'+ZSP[zsp][0])}syncSetTexts();$$('[data-a=zsp]').forEach(b=>b.textContent='ズームの速さ：'+ZSP[zsp][0]);$('[data-a=efade]').textContent='遠くの細かい線を薄くする：'+(st.efade?'オン':'オフ');$('[data-a=mvln]').textContent='動かす間の線：'+(st.mvln?'消す':'そのまま');resize();rebuild();
 runTitle();
 setTimeout(seedSamples,3200);
 requestAnimationFrame(loop);
@@ -2452,7 +2523,7 @@ requestAnimationFrame(loop);
 /* この部分はアプリ本体の外にあるので、設定の読み書きと表示は自分で持つ */
 const iStore={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const iToast=m=>{try{(window.toastIX||console.log)(m)}catch(e){}};
-const I18N={en:{"パソコン：左で作る（なぞると範囲）／右ドラッグで回す／ホイールで拡大／ホイールを押してドラッグで移動。スマホ：すぐ指を動かすと回る／少し押さえてからなぞると範囲／2本指で移動と拡大。": "Desktop: left-click to build (drag for an area), right-drag to orbit, scroll to zoom, middle-drag to pan. Phone: swipe to orbit, press and hold then drag for an area, use two fingers to pan and zoom.", "1つ": "Single", "かたまり": "Connected", "直線": "Line", "分割": "Split", "色を吸う": "Pick color", "均す": "Smooth", "元の視点": "Reset view", "正面": "Front", "横": "Width", "上": "Up", "見るモード": "View only", "高さ": "Height", "コピー": "Copy", "貼る": "Paste", "回転": "Rotate", "押し出し": "Extrude", "自由に選ぶ": "Custom", "マイブロック": "My blocks", "写真を保存（PNG）": "Save image (PNG)", "作品データを書き出す（JSON）": "Export project (JSON)", "3Dソフト用（OBJ）": "For 3D apps (OBJ)", "3Dソフト用（GLB）": "For 3D apps (GLB)", "3Dプリンター用（STL）": "For 3D printing (STL)", "作品データを読み込む": "Import project", "見た目": "Display", "操作": "Controls", "音": "Sound", "作品": "Project", "移動：W A S D ／ 上：スペース ／ 下：シフト": "Move: W A S D · Up: Space · Down: Shift", "ブロックの細かさ：シフト＋ホイール": "Block size: Shift + scroll", "範囲を伸ばす：X Y Z を押してマウスを動かす": "Extend an area: press X, Y or Z and move the mouse", "コピー Ctrl+C ／ 貼る Ctrl+V ／ 回す R": "Copy Ctrl+C · Paste Ctrl+V · Rotate R", "白紙にする": "Clear canvas", "作品をタップすると、ズーム撮影で寄る場所になります": "Tap your work to choose where the zoom shot ends", "録画中": "Recording", "キャンセル": "Cancel", "プレイ": "Play", "立体で作る": "Create in 3D", "平面で作る": "Create in 2D", "開く": "Open", "＋ 新しく作る": "+ New", "名前": "Name", "複製": "Duplicate", "削除": "Delete", "無題": "Untitled", "レイヤー": "Layers", "不透明度": "Opacity", "写真からドット絵にする（奥行きでマスの大きさを変える）": "Make pixel art from a photo (cell size follows depth)", "画像で保存（1マス＝1ピクセル）": "Save image (1 cell = 1 pixel)", "画像で保存（いちばん細かいマスまで）": "Save image (down to the finest cells)", "拡大してもぼやけない画像（SVG）": "Sharp at any size (SVG)", "作る過程を動画にする（タイムラプス）": "Make a timelapse video", "立体（3D）の作品にする": "Turn into a 3D project", "キャンバスの大きさを変える": "Resize canvas", "背景：透明": "Background: transparent", "全体を左右反転": "Flip horizontally", "全体を上下反転": "Flip vertically", "マスの線：表示中": "Grid lines: shown", "今の大きさの格子：表示中": "Grid at current size: shown", "新しい2Dの作品": "New 2D project", "キャンバスの大きさ（1マス＝1）": "Canvas size (1 cell = 1)", "縦": "Height", "背景": "Background", "透明": "Transparent", "白": "White", "黒": "Black", "作る": "Create", "写真からドット絵にする": "Pixel art from a photo", "線を動かして、遠く〜手前の境目を決めます（写真はこの端末の中だけで使います）": "Drag the lines to set where far turns into near. Your photo stays on this device.", "奥行きの段の数": "Depth levels", "どちらを大きなマスにする？": "Which side gets bigger cells?", "手前を大きく": "Near is bigger", "遠くを大きく": "Far is bigger", "細かさ": "Detail", "写真を見る": "Show photo", "新しいレイヤーに入れる": "Add as new layer", "作品一覧へ戻る": "Back to projects", "元に戻す": "Undo", "やり直す": "Redo", "視点": "View", "視点（正面・横・上・見るモード）": "View (front, side, top, view only)", "背景を切り替える": "Change background", "背景（押すと切り替え・長押しで色を選ぶ）・Bキー": "Background (tap to switch, hold to pick a color) · B", "撮影": "Capture", "設定": "Settings", "書き出し": "Export", "書き出し・読み込み": "Export and import", "置く": "Place", "消す": "Erase", "面を塗る": "Paint faces", "範囲を選ぶ": "Select area", "便利ツール（直線・分割・色を吸う・均す）": "Tools (line, split, pick color, smooth)", "便利ツール": "Tools", "小さくする（細かく）": "Smaller (finer)", "小さくする": "Smaller", "1/1に戻す": "Back to 1/1", "今のサイズ": "Current size", "大きくする": "Bigger", "色を選ぶ": "Choose color", "色": "Color", "対称（左右・前後・上下を選ぶ）": "Symmetry (choose X, Y, Z)", "対称": "Symmetry", "1つずつ消す": "Erase one at a time", "つながっているかたまりを、まとめて消す": "Erase a whole connected group", "均す範囲（半径・マス）": "Smoothing radius (cells)", "均す強さ（くり返す回数）": "Smoothing strength (passes)", "全6面を塗る": "Paint all 6 faces", "直線（なぞる・2点をタップ）": "Line (drag, or tap two points)", "ドラッグしても置かず、回して見るだけ": "Dragging only orbits, nothing is placed", "X（左右）で反転": "Mirror across X", "Y（上下）で反転": "Mirror across Y", "Z（前後）で反転": "Mirror across Z", "灰色": "Gray", "市松模様": "Checker", "好きな色": "Custom color", "1段高く": "One step higher", "1段低く": "One step lower", "決定": "Done", "埋める": "Fill", "中空の箱": "Hollow box", "壁だけ": "Walls only", "球": "Sphere", "円柱": "Cylinder", "範囲を塗る": "Paint area", "範囲を均す": "Smooth area", "範囲を消す": "Erase area", "範囲を上へ1段伸ばす": "Extend area up one step", "上へ伸ばす": "Extend up", "範囲の上を1段縮める": "Shrink area top one step", "上を縮める": "Shrink top", "コピー（Ctrl+C）": "Copy (Ctrl+C)", "貼り付け：選んだ場所の角に貼る（Ctrl+V）": "Paste at the corner of the selection (Ctrl+V)", "コピーしたものを90度回す（R）": "Rotate the copy 90° (R)", "押し出し：矢印を引くと、面の模様をそのまま引き出す": "Extrude: drag a handle to pull the face pattern outward", "/球 #ff0000": "/sphere #ff0000", "コマンド": "Command", "選択を解除": "Clear selection", "自由に色を選ぶ": "Pick any color", "透明度（右ほど不透明）": "Opacity (right is solid)", "透明度": "Opacity", "ブロックを選んで登録": "Pick a block to save", "背景：黒": "Background: black", "背景 黒": "Black background", "背景：白": "Background: white", "背景 白": "White background", "背景：透過": "Background: transparent", "背景 透過": "Transparent background", "写真": "Photo", "360°回転を録画": "Record a 360° turn", "ズームインを録画": "Record a zoom-in", "作る過程を録画（タイムラプス）": "Record the build (timelapse)", "タイムラプスを録画": "Record timelapse", "縦長（9:16）で録画": "Record vertical (9:16)", "縦長で録画": "Record vertical", "戻る": "Back", "タイトルへ戻る": "Back to title", "作品を探す": "Search projects", "作る種類": "Project type", "元に戻す（Ctrl+Z）": "Undo (Ctrl+Z)", "やり直す（Ctrl+Shift+Z）": "Redo (Ctrl+Shift+Z)", "全体を表示": "Fit to screen", "全体を表示（0）": "Fit to screen (0)", "書き出し・設定": "Export and settings", "えんぴつ（B）": "Pencil (B)", "えんぴつ": "Pencil", "消しゴム（E）": "Eraser (E)", "消しゴム": "Eraser", "バケツ（G）": "Fill (G)", "バケツ": "Fill", "スポイト（I）": "Eyedropper (I)", "スポイト": "Eyedropper", "直線（L）": "Line (L)", "四角（U）": "Rectangle (U)", "四角": "Rectangle", "円（O）": "Ellipse (O)", "円": "Ellipse", "範囲を選ぶ（M）": "Select (M)", "色1（左クリック）": "Color 1 (left click)", "色2（右クリック）": "Color 2 (right click)", "色を入れ替え": "Swap colors", "入れ替え（X）": "Swap (X)", "マスを細かく": "Finer cells", "大きく（1より上は筆の太さ）": "Bigger (above 1 is brush size)", "大きく": "Bigger", "左右対称に描く": "Draw with horizontal symmetry", "左右対称": "Mirror X", "上下対称に描く": "Draw with vertical symmetry", "上下対称": "Mirror Y", "色の番号": "Color code", "追加": "Add", "レイヤーを追加": "Add layer", "作品の名前": "Project name", "仕上がりの見本": "Preview", "粗く": "Coarse", "細かく": "Fine", "読み込み中": "Loading", "ゆっくり": "slow", "ふつう": "normal", "はやい": "fast", "ここに寄ります": "Zooming in here", "もう1点をタップ（なぞっても選べます）": "Tap a second point (or drag)", "そこには置けません": "Can't place there", "2点目をタップ": "Tap the second point", "大きすぎるので、途中までだけ消しました": "Too large, so only part was erased", "これ以上は分けられません": "Can't split any further", "色を吸いました": "Color picked", "ここはもう均されています": "Already smooth here", "このブロックの名前": "Name this block", "ブロック": "Block", "登録しました": "Saved to My blocks", "まとめて置く": "Place area", "面をまとめて塗る": "Paint faces in area", "細かすぎます。サイズを大きくするか範囲を小さく": "Too detailed. Use a bigger size or a smaller area.", "先に範囲を選んでください": "Select an area first", "押し出し：オン（矢印を引くと面の模様が伸びる）": "Extrude on: drag a handle to pull the face pattern", "押し出し：オフ": "Extrude off", "中空": "Hollow", "壁": "Walls", "塗る": "Paint", "下": "Down", "使えるコマンド：埋める 中空 壁 球 円柱 塗る 均す 消す 上 下": "Commands: fill, hollow, walls, sphere, cylinder, paint, smooth, erase, up, down", "範囲の中にブロックがありません": "No blocks in the area", "先にコピーしてください": "Copy something first", "90度回しました（次の貼り付けに使います）": "Rotated 90° for the next paste", "貼る場所を選んでください（1マスでOK）": "Select where to paste (one cell is enough)", "はみ出すので貼れません": "Doesn't fit here", "貼り付けました": "Pasted", "ここを中心にしました": "Centered here", "置ける場所がありませんでした": "Nowhere to place", "タップしたかたまりを、まとめて消します": "Tap a group to erase all of it", "1つずつ消します": "Erasing one at a time", "サイズ 1": "Size 1", "対称：オフ": "Symmetry: off", "登録するブロックをタップ": "Tap a block to save it", "見るモード：ドラッグで回すだけ（置かない）": "View only: dragging orbits, nothing is placed", "見るモード：オフ": "View only: off", "6面を塗り分けたブロックを登録すると、同じ配色のまま何個でも置けます。": "Save a block with painted faces to place it again with the same colors.", "保存しました": "Saved", "保存できませんでした": "Couldn't save", "この画面では保存できません": "Can't save from this screen", "ブロックがありません": "No blocks yet", "白紙にしました（元に戻すで復活）": "Canvas cleared (undo to bring it back)", "読み込みました": "Imported", "読み込めないファイルです": "Can't read this file", "この端末では録画できません": "Recording isn't available on this device", "録画を始められませんでした": "Couldn't start recording", "まだ記録がありません": "Nothing recorded yet", "画面の形で録画": "Record at screen shape", "背景：灰色": "Background: gray", "背景：市松模様": "Background: checker", "保存中…": "Saving…", "見つかりませんでした": "No matches", "まだ作品がありません。「＋ 新しく作る」から始めましょう": "No projects yet. Start with + New.", "新しい作品の名前": "Name your new project", "複製しました": "Duplicated", "もう一度で削除": "Tap again to delete", "削除しました": "Deleted", "レイヤー1": "Layer 1", "コピーしたものがありません": "Nothing copied", "コピーしました": "Copied", "切り取りました": "Cut", "つながった所": "Connected area", "切り取り": "Cut", "貼り付け": "Paste", "左右反転": "Flip H", "上下反転": "Flip V", "色で塗る": "Fill color", "解除": "Deselect", "塗りつぶし": "Filled", "線だけ": "Outline", "同じ色を全部塗る": "Fill every cell of that color", "表示切り替え": "Toggle visibility", "レイヤーの名前": "Layer name", "このレイヤーは見えない設定です": "This layer is hidden", "キャンバスの大きさ（左上を基準に変えます）": "Canvas size (anchored top left)", "まだ何も描かれていません": "Nothing drawn yet", "3Dの作品として作りました（ホームの3Dにあります）": "Created as a 3D project (find it under 3D)", "この環境では動画を作れません": "Video isn't available here", "タイムラプスができました": "Timelapse ready", "タイムラプスを作っています…": "Making timelapse…", "星の夜": "Starry night", "富士と夜の街": "Fuji over the city", "地球から日本へ": "From Earth to Japan", "ひとみ": "Eye", "山と湖": "Mountain lake", "星の夜（見本）": "Starry night (sample)", "一本の木（見本）": "Tree (sample)", "花火（見本）": "Fireworks (sample)", "雪の結晶（見本）": "Snowflake (sample)", "一本の木": "Tree", "花火": "Fireworks", "雪の結晶": "Snowflake", "東京タワー（見本）": "Tokyo Tower (sample)", "大阪駅（見本）": "Osaka Station (sample)", "洋風のお城（見本）": "Castle (sample)", "スノードームと灯台（見本）": "Snow globe & lighthouse (sample)", "読み込み中…": "Loading…", "読み込めませんでした": "Could not load", "これまでの作品": "Your projects", "背景（押すと 透明→白→黒、長押しで好きな色）": "Background (tap: transparent, white, black · hold for any color)", "下の道具を元の位置に戻す": "Reset toolbar position", "元の位置に戻しました": "Toolbar reset", "翻訳の点検": "Translation check", "保存しました ": "Saved", "言語：日本語": "Language: English", "横から": "Side", "上から": "Top", "言語：日本語（English）": "Language: English (日本語)"},frag:{"ブロックの線：": "Block outlines: ", "遠くの細かい線を薄くする：": "Fade distant fine lines: ", "ズームの速さ：": "Zoom speed: ", "効果音：": "Sound effects: ", "背景：": "Background: ", "マスの線：": "Grid lines: ", "今の大きさの格子：": "Grid at current size: ", "対称：": "Symmetry: ", "サイズ ": "Size ", "表示中": "shown", "非表示": "hidden", "オン": "on", "オフ": "off", "ゆっくり": "slow", "ふつう": "normal", "はやい": "fast", "コピーしました（": "Copied (", "個）": " blocks)", "個のブロックを消しました": " blocks erased", " を書き出しました（面 ": " exported (", "枚）": " faces)", "筆の太さ ×": "Brush ×", "（1のブロックをまとめて置く）": " (places size-1 blocks together)", " の方向に伸ばす：マウスを動かしてクリックで決定": ": move the mouse to extend, click to confirm", " を置きます": " — tap to place", "「": "Open \"", "」を開く": "\"", " のコピー": " copy", "（見本）": " (sample)", "（立体）": " (3D)", "洋風のお城": "Castle", "東京タワー": "Tokyo Tower", "大阪駅": "Osaka Station", "星の夜": "Starry night", "富士と夜の街": "Fuji over the city", "地球から日本へ": "From Earth to Japan", "山と湖": "Mountain lake", "無題": "Untitled", "最終更新 ": "Updated ", "　・　": " · ", "ブロック": " blocks", "細かすぎる": "too fine", "マスは省きました": " cells were skipped"}};
+const I18N={en:{"パソコン：左で作る（なぞると範囲）／右ドラッグで回す／ホイールで拡大／ホイールを押してドラッグで移動。スマホ：すぐ指を動かすと回る／少し押さえてからなぞると範囲／2本指で移動と拡大。": "Desktop: left-click to build (drag for an area), right-drag to orbit, scroll to zoom, middle-drag to pan. Phone: swipe to orbit, press and hold then drag for an area, use two fingers to pan and zoom.", "1つ": "Single", "かたまり": "Connected", "直線": "Line", "分割": "Split", "色を吸う": "Pick color", "均す": "Smooth", "元の視点": "Reset view", "正面": "Front", "横": "Width", "上": "Up", "見るモード": "View only", "高さ": "Height", "コピー": "Copy", "貼る": "Paste", "回転": "Rotate", "押し出し": "Extrude", "自由に選ぶ": "Custom", "マイブロック": "My blocks", "写真を保存（PNG）": "Save image (PNG)", "作品データを書き出す（JSON）": "Export project (JSON)", "3Dソフト用（OBJ）": "For 3D apps (OBJ)", "3Dソフト用（GLB）": "For 3D apps (GLB)", "3Dプリンター用（STL）": "For 3D printing (STL)", "作品データを読み込む": "Import project", "見た目": "Display", "操作": "Controls", "音": "Sound", "作品": "Project", "移動：W A S D ／ 上：スペース ／ 下：シフト": "Move: W A S D · Up: Space · Down: Shift", "ブロックの細かさ：シフト＋ホイール": "Block size: Shift + scroll", "範囲を伸ばす：X Y Z を押してマウスを動かす": "Extend an area: press X, Y or Z and move the mouse", "コピー Ctrl+C ／ 貼る Ctrl+V ／ 回す R": "Copy Ctrl+C · Paste Ctrl+V · Rotate R", "白紙にする": "Clear canvas", "作品をタップすると、ズーム撮影で寄る場所になります": "Tap your work to choose where the zoom shot ends", "録画中": "Recording", "キャンセル": "Cancel", "プレイ": "Play", "立体で作る": "Create in 3D", "平面で作る": "Create in 2D", "開く": "Open", "＋ 新しく作る": "+ New", "名前": "Name", "複製": "Duplicate", "削除": "Delete", "無題": "Untitled", "レイヤー": "Layers", "不透明度": "Opacity", "写真からドット絵にする（奥行きでマスの大きさを変える）": "Make pixel art from a photo (cell size follows depth)", "画像で保存（1マス＝1ピクセル）": "Save image (1 cell = 1 pixel)", "画像で保存（いちばん細かいマスまで）": "Save image (down to the finest cells)", "拡大してもぼやけない画像（SVG）": "Sharp at any size (SVG)", "作る過程を動画にする（タイムラプス）": "Make a timelapse video", "立体（3D）の作品にする": "Turn into a 3D project", "キャンバスの大きさを変える": "Resize canvas", "背景：透明": "Background: transparent", "全体を左右反転": "Flip horizontally", "全体を上下反転": "Flip vertically", "マスの線：表示中": "Grid lines: shown", "今の大きさの格子：表示中": "Grid at current size: shown", "新しい2Dの作品": "New 2D project", "キャンバスの大きさ（1マス＝1）": "Canvas size (1 cell = 1)", "縦": "Height", "背景": "Background", "透明": "Transparent", "白": "White", "黒": "Black", "作る": "Create", "写真からドット絵にする": "Pixel art from a photo", "線を動かして、遠く〜手前の境目を決めます（写真はこの端末の中だけで使います）": "Drag the lines to set where far turns into near. Your photo stays on this device.", "奥行きの段の数": "Depth levels", "どちらを大きなマスにする？": "Which side gets bigger cells?", "手前を大きく": "Near is bigger", "遠くを大きく": "Far is bigger", "細かさ": "Detail", "写真を見る": "Show photo", "新しいレイヤーに入れる": "Add as new layer", "作品一覧へ戻る": "Back to projects", "元に戻す": "Undo", "やり直す": "Redo", "視点": "View", "視点（正面・横・上・見るモード）": "View (front, side, top, view only)", "背景を切り替える": "Change background", "背景（押すと切り替え・長押しで色を選ぶ）・Bキー": "Background (tap to switch, hold to pick a color) · B", "撮影": "Capture", "設定": "Settings", "書き出し": "Export", "書き出し・読み込み": "Export and import", "置く": "Place", "消す": "Erase", "面を塗る": "Paint faces", "範囲を選ぶ": "Select area", "便利ツール（直線・分割・色を吸う・均す）": "Tools (line, split, pick color, smooth)", "便利ツール": "Tools", "小さくする（細かく）": "Smaller (finer)", "小さくする": "Smaller", "1/1に戻す": "Back to 1/1", "今のサイズ": "Current size", "大きくする": "Bigger", "色を選ぶ": "Choose color", "色": "Color", "対称（左右・前後・上下を選ぶ）": "Symmetry (choose X, Y, Z)", "対称": "Symmetry", "1つずつ消す": "Erase one at a time", "つながっているかたまりを、まとめて消す": "Erase a whole connected group", "均す範囲（半径・マス）": "Smoothing radius (cells)", "均す強さ（くり返す回数）": "Smoothing strength (passes)", "全6面を塗る": "Paint all 6 faces", "直線（なぞる・2点をタップ）": "Line (drag, or tap two points)", "ドラッグしても置かず、回して見るだけ": "Dragging only orbits, nothing is placed", "X（左右）で反転": "Mirror across X", "Y（上下）で反転": "Mirror across Y", "Z（前後）で反転": "Mirror across Z", "灰色": "Gray", "市松模様": "Checker", "好きな色": "Custom color", "1段高く": "One step higher", "1段低く": "One step lower", "決定": "Done", "埋める": "Fill", "中空の箱": "Hollow box", "壁だけ": "Walls only", "球": "Sphere", "円柱": "Cylinder", "範囲を塗る": "Paint area", "範囲を均す": "Smooth area", "範囲を消す": "Erase area", "範囲を上へ1段伸ばす": "Extend area up one step", "上へ伸ばす": "Extend up", "範囲の上を1段縮める": "Shrink area top one step", "上を縮める": "Shrink top", "コピー（Ctrl+C）": "Copy (Ctrl+C)", "貼り付け：選んだ場所の角に貼る（Ctrl+V）": "Paste at the corner of the selection (Ctrl+V)", "コピーしたものを90度回す（R）": "Rotate the copy 90° (R)", "押し出し：矢印を引くと、面の模様をそのまま引き出す": "Extrude: drag a handle to pull the face pattern outward", "/球 #ff0000": "/sphere #ff0000", "コマンド": "Command", "選択を解除": "Clear selection", "自由に色を選ぶ": "Pick any color", "透明度（右ほど不透明）": "Opacity (right is solid)", "透明度": "Opacity", "ブロックを選んで登録": "Pick a block to save", "背景：黒": "Background: black", "背景 黒": "Black background", "背景：白": "Background: white", "背景 白": "White background", "背景：透過": "Background: transparent", "背景 透過": "Transparent background", "写真": "Photo", "360°回転を録画": "Record a 360° turn", "ズームインを録画": "Record a zoom-in", "作る過程を録画（タイムラプス）": "Record the build (timelapse)", "タイムラプスを録画": "Record timelapse", "縦長（9:16）で録画": "Record vertical (9:16)", "縦長で録画": "Record vertical", "戻る": "Back", "タイトルへ戻る": "Back to title", "作品を探す": "Search projects", "作る種類": "Project type", "元に戻す（Ctrl+Z）": "Undo (Ctrl+Z)", "やり直す（Ctrl+Shift+Z）": "Redo (Ctrl+Shift+Z)", "全体を表示": "Fit to screen", "全体を表示（0）": "Fit to screen (0)", "書き出し・設定": "Export and settings", "えんぴつ（B）": "Pencil (B)", "えんぴつ": "Pencil", "消しゴム（E）": "Eraser (E)", "消しゴム": "Eraser", "バケツ（G）": "Fill (G)", "バケツ": "Fill", "スポイト（I）": "Eyedropper (I)", "スポイト": "Eyedropper", "直線（L）": "Line (L)", "四角（U）": "Rectangle (U)", "四角": "Rectangle", "円（O）": "Ellipse (O)", "円": "Ellipse", "範囲を選ぶ（M）": "Select (M)", "色1（左クリック）": "Color 1 (left click)", "色2（右クリック）": "Color 2 (right click)", "色を入れ替え": "Swap colors", "入れ替え（X）": "Swap (X)", "マスを細かく": "Finer cells", "大きく（1より上は筆の太さ）": "Bigger (above 1 is brush size)", "大きく": "Bigger", "左右対称に描く": "Draw with horizontal symmetry", "左右対称": "Mirror X", "上下対称に描く": "Draw with vertical symmetry", "上下対称": "Mirror Y", "色の番号": "Color code", "追加": "Add", "レイヤーを追加": "Add layer", "作品の名前": "Project name", "仕上がりの見本": "Preview", "粗く": "Coarse", "細かく": "Fine", "読み込み中": "Loading", "ゆっくり": "slow", "ふつう": "normal", "はやい": "fast", "ここに寄ります": "Zooming in here", "もう1点をタップ（なぞっても選べます）": "Tap a second point (or drag)", "そこには置けません": "Can't place there", "2点目をタップ": "Tap the second point", "大きすぎるので、途中までだけ消しました": "Too large, so only part was erased", "これ以上は分けられません": "Can't split any further", "色を吸いました": "Color picked", "ここはもう均されています": "Already smooth here", "このブロックの名前": "Name this block", "ブロック": "Block", "登録しました": "Saved to My blocks", "まとめて置く": "Place area", "面をまとめて塗る": "Paint faces in area", "細かすぎます。サイズを大きくするか範囲を小さく": "Too detailed. Use a bigger size or a smaller area.", "先に範囲を選んでください": "Select an area first", "押し出し：オン（矢印を引くと面の模様が伸びる）": "Extrude on: drag a handle to pull the face pattern", "押し出し：オフ": "Extrude off", "中空": "Hollow", "壁": "Walls", "塗る": "Paint", "下": "Down", "使えるコマンド：埋める 中空 壁 球 円柱 塗る 均す 消す 上 下": "Commands: fill, hollow, walls, sphere, cylinder, paint, smooth, erase, up, down", "範囲の中にブロックがありません": "No blocks in the area", "先にコピーしてください": "Copy something first", "90度回しました（次の貼り付けに使います）": "Rotated 90° for the next paste", "貼る場所を選んでください（1マスでOK）": "Select where to paste (one cell is enough)", "はみ出すので貼れません": "Doesn't fit here", "貼り付けました": "Pasted", "ここを中心にしました": "Centered here", "置ける場所がありませんでした": "Nowhere to place", "タップしたかたまりを、まとめて消します": "Tap a group to erase all of it", "1つずつ消します": "Erasing one at a time", "サイズ 1": "Size 1", "対称：オフ": "Symmetry: off", "登録するブロックをタップ": "Tap a block to save it", "見るモード：ドラッグで回すだけ（置かない）": "View only: dragging orbits, nothing is placed", "見るモード：オフ": "View only: off", "6面を塗り分けたブロックを登録すると、同じ配色のまま何個でも置けます。": "Save a block with painted faces to place it again with the same colors.", "保存しました": "Saved", "保存できませんでした": "Couldn't save", "この画面では保存できません": "Can't save from this screen", "ブロックがありません": "No blocks yet", "白紙にしました（元に戻すで復活）": "Canvas cleared (undo to bring it back)", "読み込みました": "Imported", "読み込めないファイルです": "Can't read this file", "この端末では録画できません": "Recording isn't available on this device", "録画を始められませんでした": "Couldn't start recording", "まだ記録がありません": "Nothing recorded yet", "画面の形で録画": "Record at screen shape", "背景：灰色": "Background: gray", "背景：市松模様": "Background: checker", "保存中…": "Saving…", "見つかりませんでした": "No matches", "まだ作品がありません。「＋ 新しく作る」から始めましょう": "No projects yet. Start with + New.", "新しい作品の名前": "Name your new project", "複製しました": "Duplicated", "もう一度で削除": "Tap again to delete", "削除しました": "Deleted", "レイヤー1": "Layer 1", "コピーしたものがありません": "Nothing copied", "コピーしました": "Copied", "切り取りました": "Cut", "つながった所": "Connected area", "切り取り": "Cut", "貼り付け": "Paste", "左右反転": "Flip H", "上下反転": "Flip V", "色で塗る": "Fill color", "解除": "Deselect", "塗りつぶし": "Filled", "線だけ": "Outline", "同じ色を全部塗る": "Fill every cell of that color", "表示切り替え": "Toggle visibility", "レイヤーの名前": "Layer name", "このレイヤーは見えない設定です": "This layer is hidden", "キャンバスの大きさ（左上を基準に変えます）": "Canvas size (anchored top left)", "まだ何も描かれていません": "Nothing drawn yet", "3Dの作品として作りました（ホームの3Dにあります）": "Created as a 3D project (find it under 3D)", "この環境では動画を作れません": "Video isn't available here", "タイムラプスができました": "Timelapse ready", "タイムラプスを作っています…": "Making timelapse…", "星の夜": "Starry night", "富士と夜の街": "Fuji over the city", "地球から日本へ": "From Earth to Japan", "ひとみ": "Eye", "山と湖": "Mountain lake", "星の夜（見本）": "Starry night (sample)", "一本の木（見本）": "Tree (sample)", "花火（見本）": "Fireworks (sample)", "雪の結晶（見本）": "Snowflake (sample)", "一本の木": "Tree", "花火": "Fireworks", "雪の結晶": "Snowflake", "東京タワー（見本）": "Tokyo Tower (sample)", "大阪駅（見本）": "Osaka Station (sample)", "洋風のお城（見本）": "Castle (sample)", "スノードームと灯台（見本）": "Snow globe & lighthouse (sample)", "読み込み中…": "Loading…", "読み込めませんでした": "Could not load", "これまでの作品": "Your projects", "背景（押すと 透明→白→黒、長押しで好きな色）": "Background (tap: transparent, white, black · hold for any color)", "下の道具を元の位置に戻す": "Reset toolbar position", "元の位置に戻しました": "Toolbar reset", "翻訳の点検": "Translation check", "保存しました ": "Saved", "言語：日本語": "Language: English", "横から": "Side", "BGMの音量": "BGM volume", "BGM：なし": "BGM: off", "BGM：ししおどし": "BGM: Shishi-odoshi", "BGM：読む": "BGM: Reading", "BGM：ホワイトノイズ": "BGM: White noise", "BGM：作る": "BGM: Making", "BGM：しずく": "BGM: Drops", "BGM：なでる": "BGM: Stroking", "BGM：鼓動": "BGM: Heartbeat", "BGM：ドライブ": "BGM: Drive", "動かす間の線：消す": "Lines while moving: hide", "動かす間の線：そのまま": "Lines while moving: keep", "元の視点に戻る": "Reset view", "歩くモード": "Walk mode", "歩くモード（自分の目で見回す）": "Walk mode (look around from your eyes)", "移動": "Move", "上へ": "Up", "下へ": "Down", "歩くモード：左下で移動／なぞって見回す": "Walk mode: move with the stick, swipe to look around", "歩くモード：W A S D で移動／ドラッグで見回す": "Walk mode: W A S D to move, drag to look around", "作るモードに戻りました": "Back to build mode", "元の視点に戻しました": "View reset", "道具をたたむ": "Collapse tools", "道具をたたむ／広げる": "Collapse or expand tools", "描画中…": "Drawing…", "上から": "Top", "言語：日本語（English）": "Language: English (日本語)"},frag:{"ブロックの線：": "Block outlines: ", "遠くの細かい線を薄くする：": "Fade distant fine lines: ", "ズームの速さ：": "Zoom speed: ", "効果音：": "Sound effects: ", "背景：": "Background: ", "マスの線：": "Grid lines: ", "今の大きさの格子：": "Grid at current size: ", "対称：": "Symmetry: ", "サイズ ": "Size ", "表示中": "shown", "非表示": "hidden", "オン": "on", "オフ": "off", "ゆっくり": "slow", "ふつう": "normal", "はやい": "fast", "コピーしました（": "Copied (", "個）": " blocks)", "個のブロックを消しました": " blocks erased", " を書き出しました（面 ": " exported (", "枚）": " faces)", "筆の太さ ×": "Brush ×", "（1のブロックをまとめて置く）": " (places size-1 blocks together)", " の方向に伸ばす：マウスを動かしてクリックで決定": ": move the mouse to extend, click to confirm", " を置きます": " — tap to place", "「": "Open \"", "」を開く": "\"", " のコピー": " copy", "（見本）": " (sample)", "（立体）": " (3D)", "洋風のお城": "Castle", "東京タワー": "Tokyo Tower", "大阪駅": "Osaka Station", "星の夜": "Starry night", "富士と夜の街": "Fuji over the city", "地球から日本へ": "From Earth to Japan", "山と湖": "Mountain lake", "無題": "Untitled", "最終更新 ": "Updated ", "　・　": " · ", "ブロック": " blocks", "細かすぎる": "too fine", "マスは省きました": " cells were skipped"}};
 const JRE=/[぀-ヿ一-鿿]/;let FRE=null;
 const MISS=new Set();
 function tr(t){const r=tr0(t);if(LANG==='en'&&r&&JRE.test(r)){const k=t.trim();if(!MISS.has(k)){MISS.add(k);i18nBadge()}}return r}
