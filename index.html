@@ -357,6 +357,8 @@ body.walk #wUD{display:flex;flex-direction:column;gap:10px;position:fixed;right:
   <button data-a="glb">3Dソフト用（GLB）</button>
   <button data-a="stl">3Dプリンター用（STL）</button>
   <hr>
+  <button data-a="link">リンクで共有</button>
+  <hr>
   <button data-a="open">作品データを読み込む</button>
 </div>
 <div id="setPop" class="pop glass" aria-label="設定">
@@ -611,6 +613,12 @@ const CHK=new Map();      // 区画 → {all:[不透明の面, 透ける面, 線
 let CBK=new Map();         // 区画 → その区画に属するマスのキー
 const ghost=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));
 ghost.visible=false;scene.add(ghost);
+// 消しゴム：消すブロックを赤く塗って見せる
+const eFill=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xff453a,transparent:true,opacity:.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));eFill.visible=false;scene.add(eFill);
+function eraseHi(h){eFill.visible=false;if(!h||!h.cell)return;const L=Math.max(4,st.lv),s=sz(L);let a,b;
+  if(h.cell.l<L){const g=gp(L,h.p,h.n,-s/2);a=g.map(v=>v*s);b=g.map(v=>(v+1)*s)}
+  else{const c=h.cell,t=sz(c.l);a=[c.x*t,c.y*t,c.z*t];b=a.map(v=>v+t)}
+  ghost.material.color.set(0xff453a);showBox(ghost,a,b);showBox(eFill,a,b)}
 
 /* 面の定義 [法線, u, v, 原点]（u×v=法線 で外向き） */
 const FD=[[[1,0,0],[0,1,0],[0,0,1],[1,0,0]],[[-1,0,0],[0,0,1],[0,1,0],[0,0,0]],[[0,1,0],[0,0,1],[1,0,0],[0,1,0]],[[0,-1,0],[1,0,0],[0,0,1],[0,0,0]],[[0,0,1],[1,0,0],[0,1,0],[0,0,1]],[[0,0,-1],[0,1,0],[1,0,0],[0,0,0]]];
@@ -775,7 +783,7 @@ function setFrame(nl,keep){
   if(nl<=-2){FR.lo=-2;FR.o=[0,0,0]}
   else{const s=sz(nl);FR.lo=nl;FR.o=[Math.floor((gt.x+32)/s),Math.floor(gt.y/s),Math.floor((gt.z+32)/s)].map(v=>Math.max(0,Math.min(N*2**nl-1,v)))}
   tgt.copy(toL(gt));if(gg)goal=toL(gg);if(!keep)sph.r*=u0/FU();
-  ghost.visible=false;fgrid.visible=false;lineGuide.visible=false;
+  ghost.visible=false;eFill.visible=false;fgrid.visible=false;lineGuide.visible=false;
   {const L0=toL(G0),L1=toL(G1);rebuildSoon(L1.x-L0.x,L0)}placeFloor();if(typeof drawSymLines==='function')drawSymLines();if(st.sel)setSel(st.sel);
 }
 function reframe(){
@@ -971,17 +979,18 @@ function smoothRange(L,lo,hi){
 function hover(e){
   if(st.mode==='sel')return;
   if(document.body.classList.contains('cap')){ghost.visible=false;fgrid.visible=false;return}
-  const h=pick(e),L=Math.max(4,st.lv),s=sz(L);ghost.visible=false;showFaceGrid(h);
+  const h=pick(e),L=Math.max(4,st.lv),s=sz(L);ghost.visible=false;eFill.visible=false;showFaceGrid(h);
   if(e.pointerType!=='mouse'||!h)return;
   if(st.mode==='line'&&lineP){const s1=sz(lineP.L),g=gp(lineP.L,h.p,h.n,s1/2),c=v=>gL(v[0]*s1+s1/2,v[1]*s1+s1/2,v[2]*s1+s1/2).toArray();lineGuide.geometry.dispose();lineGuide.geometry=new THREE.BufferGeometry();lineGuide.geometry.setAttribute('position',new THREE.Float32BufferAttribute([...c(lineP.g),...c(g)],3));lineGuide.visible=true}
   if(st.lv<4&&st.mode==='place'){const B=brushBox(h,true);showBox(ghost,B.a,B.b);ghost.material.color.set(0xffffff);ghost.visible=true;return}
   let g=null,ng=false;
   if(st.mode==='place'||st.mode==='line'){g=gp(L,h.p,h.n,s/2);if(!W.inB(L,g[0],g[1],g[2]))g=null;else if(!W.empty(L,g[0],g[1],g[2]))ng=true} // 置けない所は赤い影で見せる
-  else if(st.mode==='erase'&&h.cell&&h.cell.l<L)g=gp(L,h.p,h.n,-s/2);
+  else if(st.mode==='erase'){eraseHi(h);return}
   if(!g)return;
   ghost.material.color.set(ng?0xff453a:0xffffff);ghost.scale.setScalar(s/FU()*1.002);ghost.position.copy(gL(g[0]*s+s/2,g[1]*s+s/2,g[2]*s+s/2));ghost.visible=true;
 }
-cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&!document.body.classList.contains('cap'))showFaceGrid(pick(e))});
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&!document.body.classList.contains('cap')){const h=pick(e);showFaceGrid(h);if(st.mode==='erase')eraseHi(h)}});
+cv.addEventListener('pointerup',e=>{if(st.mode!=='erase'){if(e.pointerType==='mouse')setTimeout(()=>{if(!ptrs.size)hover(e)},40);return}if(e.pointerType==='mouse')setTimeout(()=>hover(e),40);else setTimeout(()=>{eFill.visible=false;ghost.visible=false},150)});
 
 /* ---- 範囲の操作（WorldEdit式）。座標は世界の0〜64 ---- */
 const selBox=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:0x0A84FF}));
@@ -1175,7 +1184,7 @@ function pasteSel(){if(!CLIP){toast('先にコピーしてください');return}
 const ptrs=new Map();let down=null,pinch=0,mid=null,multi=null,goal=null,space=false,lastMouse=null;
 const dist=()=>{const [a,b]=[...ptrs.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
 const midP=()=>{const [a,b]=[...ptrs.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
-const capOn=()=>document.body.classList.contains('cap');
+const capOn=()=>document.body.classList.contains('cap');for(const t of['pointerdown','pointermove','wheel','keydown'])addEventListener(t,()=>{globalThis._lastIn=performance.now()},{capture:true,passive:true});
 function focusAt(e){const h=pick(e);if(h){goal=h.p.clone();toast('ここを中心にしました')}}
 addEventListener('keyup',e=>{if(e.code==='Space')space=false});
 cv.addEventListener('pointerdown',e=>{
@@ -1185,7 +1194,7 @@ cv.addEventListener('pointerdown',e=>{
     down={x:e.clientX,y:e.clientY,moved:false,btn:e.button,act:'orbit'};
     if(e.button===1||e.altKey||(e.button===2&&e.shiftKey))down.act='pan';
     else if(!st.look&&!WALK&&arrowDown(e)){down.act='arrow'}
-    else if(st.look||WALK){}
+    else if(st.look){}
     else if(e.button===0&&!busy&&!capOn()&&st.mode==='line'){const h=pick(e);if(h){const L=Math.max(4,st.lv);down.act='line';lineD={L,g:lineP&&lineP.L===L?lineP.g:gp(L,h.p,h.n,sz(L)/2),p:h.p.clone(),n:h.n}}}
     else if(e.button===0&&!busy&&!capOn()&&['place','erase','paint','sel'].includes(st.mode)){
       const h=pick(e);if(h&&(h.cell||st.mode==='place'||st.mode==='sel')){
@@ -1216,7 +1225,7 @@ cv.addEventListener('pointermove',e=>{
     pinch=d;mid=c;return;
   }
   if(!down||busy)return;
-  if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6){down.moved=true;clearTimeout(down.lp);clearTimeout(down.rt);if(down.act==='edit')dragStart(down.h)}
+  if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6){down.moved=true;clearTimeout(down.lp);clearTimeout(down.rt);if(down.act==='edit')dragStart(down.h);else if(down.act==='orbit'&&!WALK&&!st.look){const h=pick({clientX:down.x,clientY:down.y});down.pv=h?h.p.clone():null;goal=null}}
   if(!down.moved)return;
   if(down.act==='arrow'){if(AD)arrowMove(e);return}
   if(down.act==='edit'){if(drag)dragMove(e);return}
@@ -1225,7 +1234,10 @@ cv.addEventListener('pointermove',e=>{
   if(down.act==='pan'){
     const k=sph.r*0.0016,m=cam.matrixWorld.elements;
     tgt.x+=(-dx*m[0]+dy*m[4])*k;tgt.y+=(-dx*m[1]+dy*m[5])*k;tgt.z+=(-dx*m[2]+dy*m[6])*k;goal=null;
-  }else if(down.act==='orbit'){const k=WALK?0.005:0.008;sph.th-=dx*k;sph.ph=clamp(sph.ph-dy*k,0.05,3.09)}
+  }else if(down.act==='orbit'){const k=WALK?0.005:0.008;const B=()=>{const sp=Math.sin(sph.ph),cp=Math.cos(sph.ph),s=Math.sin(sph.th),c=Math.cos(sph.th),f=[-sp*s,-cp,-sp*c],r=[c,0,-s];return[r,[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],f]};let q=null;
+    if(down.pv&&!WALK){const b=B(),d=[tgt.x-down.pv.x,tgt.y-down.pv.y,tgt.z-down.pv.z];q=b.map(v=>d[0]*v[0]+d[1]*v[1]+d[2]*v[2])}
+    sph.th-=dx*k;sph.ph=clamp(sph.ph-dy*k,0.05,3.09);
+    if(q){const b=B();tgt.set(down.pv.x+q[0]*b[0][0]+q[1]*b[1][0]+q[2]*b[2][0],down.pv.y+q[0]*b[0][1]+q[1]*b[1][1]+q[2]*b[2][1],down.pv.z+q[0]*b[0][2]+q[1]*b[1][2]+q[2]*b[2][2])}}
 });
 let LT={t:0,x:0,y:0};   // 2回たたく（見るモード・何もない所）で元の視点へ
 const up=e=>{
@@ -1239,7 +1251,7 @@ const up=e=>{
     else if(down.act==='line'&&down.moved){if(lineD&&lineD.g1){lineP=null;placeLine(lineD.L,lineD.g,lineD.g1)}lineGuide.visible=false;ghost.visible=false;lineD=null}
     else if(!down.moved&&!down.done){const now=performance.now();
       if(e.pointerType!=='mouse'&&now-LT.t<320&&Math.hypot(e.clientX-LT.x,e.clientY-LT.y)<40&&!WALK&&(st.look||!pick(e))){LT.t=0;resetView();toast('元の視点に戻しました')}
-      else{LT={t:now,x:e.clientX,y:e.clientY};if(down.btn===1)focusAt(e);else if(down.btn===0&&!st.look&&!WALK)tap(e)}}
+      else{LT={t:now,x:e.clientX,y:e.clientY};if(down.btn===1)focusAt(e);else if(down.btn===0&&!st.look)tap(e);else if(down.btn===2&&!st.look&&!capOn()&&e.pointerType==='mouse'){const m0=st.mode;st.mode='erase';try{tap(e)}finally{st.mode=m0}}}}
   }
   if(!ptrs.size){if(down){clearTimeout(down.lp);clearTimeout(down.rt)}down=null;AD=null;if(drag){drag=null;ghost.visible=false}if(lineD){lineD=null;lineGuide.visible=false}}
 };
@@ -1345,8 +1357,8 @@ $('#viewPop').addEventListener('click',e=>{const b=e.target.closest('button');if
 /* 歩くモード：自分の目を中心に見回す（作るモードと切り替え） */
 const JOY={x:0,y:0,up:0};
 function setWalk(on){
-  if(on&&!WALK){goal=null;placeCam();WALK={E:cam.position.clone(),sp:clamp(sph.r*0.25,0.4,30),r:sph.r};document.body.classList.add('walk');toast(TOUCH?'歩くモード：左下で移動／なぞって見回す':'歩くモード：W A S D で移動／ドラッグで見回す')}
-  else if(!on&&WALK){const E=WALK.E.clone(),R=WALK.r;WALK=null;tgt.copy(E).addScaledVector(wDir(),R);sph.r=R;JOY.x=JOY.y=JOY.up=0;document.body.classList.remove('walk');toast('作るモードに戻りました')}
+  if(on&&!WALK){goal=null;placeCam();WALK={E:cam.position.clone(),sp:clamp(sph.r*0.25,0.4,30),r:sph.r};document.body.classList.add('walk');toast(TOUCH?'自分の視点：左下で移動／なぞって見回す':'自分の視点：W A S D で移動／右ドラッグで見回す')}
+  else if(!on&&WALK){const E=WALK.E.clone(),R=WALK.r;WALK=null;tgt.copy(E).addScaledVector(wDir(),R);sph.r=R;JOY.x=JOY.y=JOY.up=0;document.body.classList.remove('walk');toast('回る視点に戻りました')}
   const b=$('#walkQ');if(b)b.classList.toggle('on',!!WALK)}
 $('#walkQ').onclick=()=>setWalk(!WALK);
 {const j=$('#joy'),k=$('#joyK');let id=null,cx=0,cy=0;
@@ -1445,8 +1457,37 @@ function exportMesh(fmt){
     saveFile(name+'.glb',new Blob([out]));}
   toast(fmt.toUpperCase()+' を書き出しました（面 '+n.toLocaleString()+' 枚）');
 }
+/* 作品をリンクの中に詰める（#d=…）。置き場所は使わない */
+const IXL={MAXS:4e6,MAXB:6.4e7,MAXN:3e6,
+ vu(o,n){for(;;){const b=n&127;n=Math.floor(n/128);if(n){o.push(b|128)}else{o.push(b);return}}},
+ zz:n=>n>=0?n*2:-n*2-1,uz:n=>n&1?-(n+1)/2:n/2,
+ async z(bytes,dir){const s=new Blob([bytes]).stream().pipeThrough(dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'));
+  const r=s.getReader(),ch=[];let t=0;for(;;){const{done,value}=await r.read();if(done)break;t+=value.length;if(t>IXL.MAXB){r.cancel();throw new Error('big')}ch.push(value)}
+  const o=new Uint8Array(t);let k=0;for(const c of ch){o.set(c,k);k+=c.length}return o},
+ async enc(cells){cells=[...cells].sort((a,b)=>a[0]-b[0]||a[2]-b[2]||a[3]-b[3]||a[1]-b[1]);
+  const pal=new Map(),L=[],X=[],Y=[],Z=[],C=[];let p=[1e9,0,0,0];const P=h=>{let i=pal.get(h);if(i===undefined){i=pal.size;pal.set(h,i)}return i};
+  for(const c of cells){const[l,x,y,z]=c;if(l!==p[0])p=[l,0,0,0];L.push(l+16);IXL.vu(X,IXL.zz(x-p[1]));IXL.vu(Y,IXL.zz(y-p[2]));IXL.vu(Z,IXL.zz(z-p[3]));p=[l,x,y,z];
+   const f=c.slice(4,10).map(P);if(f.every(v=>v===f[0])){C.push(0);IXL.vu(C,f[0])}else{C.push(1);for(const v of f)IXL.vu(C,v)}}
+  const H=[73,88,49];IXL.vu(H,pal.size);for(const h of pal.keys()){const n=(h.length-1)/2;H.push(n);for(let i=0;i<n;i++)H.push(parseInt(h.substr(1+i*2,2),16))}
+  IXL.vu(H,cells.length);for(const s of[L,X,Y,Z,C])IXL.vu(H,s.length);
+  const raw=Uint8Array.from([...H,...L,...X,...Y,...Z,...C]),b=await IXL.z(raw,1);let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+ async dec(str){if(str.length>IXL.MAXS)throw new Error('big');const bin=atob(str.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const d=await IXL.z(u,0);let i=0;const rv=()=>{let n=0,m=1;for(;;){if(i>=d.length)throw new Error('bad');const b=d[i++];n+=(b&127)*m;if(b<128)return n;m*=128}};
+  if(d[0]!==73||d[1]!==88||d[2]!==49)throw new Error('bad');i=3;const np=rv(),pal=[];
+  for(let k=0;k<np;k++){const n=d[i++];if(n!==3&&n!==4)throw new Error('bad');let h='#';for(let j=0;j<n;j++)h+=d[i++].toString(16).padStart(2,'0').toUpperCase();pal.push(h)}
+  const N=rv();if(N>IXL.MAXN)throw new Error('big');const len=[rv(),rv(),rv(),rv(),rv()];const st=[];let o=i;for(const l of len){st.push(o);o+=l}if(o>d.length)throw new Error('bad');
+  const R=k=>{let q=st[k];return()=>{let n=0,m=1;for(;;){const b=d[q++];n+=(b&127)*m;if(b<128){st[k]=q;return n}m*=128}}};const rx=R(1),ry=R(2),rz=R(3),rc=R(4);
+  const out=[];let p=[1e9,0,0,0];for(let k=0;k<N;k++){const l=d[st[0]+k]-16;if(l!==p[0])p=[l,0,0,0];const x=p[1]+IXL.uz(rx()),y=p[2]+IXL.uz(ry()),z=p[3]+IXL.uz(rz());p=[l,x,y,z];
+   const g=()=>{const v=rc();if(v>=pal.length)throw new Error('bad');return pal[v]};const m=rc();const f=m===0?Array(6).fill(g()):[g(),g(),g(),g(),g(),g()];out.push([l,x,y,z,...f])}
+  return out}};
+async function shareLink(){if(!cur)return;toast('リンクを作っています…');
+  try{const s=await IXL.enc(W.dump());const url=new URL('view.html',location.href).href+'#d='+s;
+    try{await navigator.clipboard.writeText(url);toast(s.length>120000?'リンクをコピーしました（長いので、SNSでは切れることがあります）':'リンクをコピーしました')}
+    catch(_){prompt('このリンクをコピーしてください',url)}}catch(e){toast('リンクを作れませんでした')}}
 function menuAct(e){
   const a=e.target.dataset.a;if(!a)return;if(!['zsp','sfx','edges','efade','mvln','bgm'].includes(a))closePops();
+  if(a==='link'){shareLink();return}
   if(a==='png')snap();
   else if(a==='json')saveFile(stamp()+'.json',JSON.stringify({app:'Infixel',v:2,cells:W.dump()}));
   else if(a==='open')$('#file').click();
@@ -1574,8 +1615,8 @@ $('#ebgCol').addEventListener('input',e=>setEBg(e.target.value));
 function svSt(id,ing){const e=$(id);if(!e)return;clearTimeout(e._t);e.classList.remove('off');e.textContent=ing?'保存中…':'保存しました';if(!ing)e._t=setTimeout(()=>e.classList.add('off'),1800)}
 function saveCur(now){
   if(!cur)return;clearTimeout(saveT);svSt('#saveSt',1);
-  const go=()=>{cur.updated=Date.now();cur.cells=W.dump();cur.lapse=lapse;cur.count=W.c.size;cur.res=lvRange();Promise.resolve(DB.put(cur)).then(()=>svSt('#saveSt',0))};
-  if(now)go();else saveT=setTimeout(go,700);
+  const go=()=>{if(!now&&(ptrs.size||performance.now()-(globalThis._lastIn||0)<1500)){saveT=setTimeout(go,600);return}cur.updated=Date.now();cur.cells=W.dump();cur.lapse=lapse;cur.count=W.c.size;cur.res=lvRange();Promise.resolve(DB.put(cur)).then(()=>svSt('#saveSt',0))};
+  if(now)go();else saveT=setTimeout(go,1800);
 }
 function thumb(){
   try{placeCam();R.render(scene,cam);const c=document.createElement('canvas');c.width=216;c.height=116;const g=c.getContext('2d'),w=cv.width,h=cv.height,a=216/116;let sw=w,sh=w/a;if(sh>h){sh=h;sw=h*a}
