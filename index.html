@@ -120,6 +120,16 @@ body.out #start{display:block}
 #playBtn{pointer-events:auto;margin-top:52px;width:240px;height:64px;border-radius:18px;background:#fff;color:#000;font-size:18px;font-weight:500;display:flex;gap:10px;align-items:center;justify-content:center;opacity:0;transform:scale(.6)}
 #playBtn:hover{background:#d1d1d6}
 #playBtn svg{width:18px;height:18px}
+/* 準備中：プレイの代わりに「まもなく公開」。光がゆっくり横切る */
+#soon{display:none;pointer-events:none;margin-top:52px;flex-direction:column;align-items:center;gap:12px;opacity:0;transform:translateY(10px)}
+body.soon #playBtn{display:none}body.soon #soon{display:flex}
+#ttl.on #soon{opacity:1;transform:none;transition:opacity .8s ease-out .5s,transform 1s cubic-bezier(.12,1,.25,1) .5s}
+#soon .sn{font-size:15px;letter-spacing:.55em;padding-left:.55em;font-weight:500;color:transparent;background:linear-gradient(100deg,#5a5a60 0%,#5a5a60 40%,#fff 50%,#5a5a60 60%,#5a5a60 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;animation:snSweep 3.2s ease-in-out infinite}
+#soon .sj{font-size:12px;letter-spacing:.3em;padding-left:.3em;color:#8e8e93}
+#soon .sd{display:flex;gap:7px;margin-top:6px}#soon .sd i{width:5px;height:5px;background:#fff;opacity:.15;animation:snDot 1.8s ease-in-out infinite}
+#soon .sd i:nth-child(2){animation-delay:.3s}#soon .sd i:nth-child(3){animation-delay:.6s}
+@keyframes snSweep{0%{background-position:100% 0}60%,100%{background-position:0 0}}
+@keyframes snDot{0%,100%{opacity:.15}40%{opacity:.9}}
 #ttl.on .tw{opacity:1;transform:none;transition:opacity .12s linear,transform .7s cubic-bezier(.12,1,.25,1)} /* 渦が消えた奥から、ぐんと前へ */
 #ttl.on .ts,#ttl.on #playBtn{opacity:1;transform:none;transition:opacity .35s ease-out .3s,transform .6s cubic-bezier(.12,1,.25,1) .3s}
 .tby{position:absolute;left:32px;bottom:24px;color:#8e8e93;font-size:12px;letter-spacing:1px}
@@ -404,6 +414,7 @@ body.walk #wUD{display:flex;flex-direction:column;gap:10px;position:fixed;right:
       <div class="tw"><svg class="logo-svg" viewBox="0 -739 2962 749" fill="currentColor" role="img" aria-label="infixel"><g transform="scale(1,-1)"><path transform="translate(0 0)" d="M65.98344051837921 0V503.503662109375H200.9812432527542V0Z"/><path transform="translate(267 0)" d="M65.98344051837921 0V503.503662109375H184.7747002840042L194.8002129793167 421.7195939719677Q217.8172923028469 464.2626953125 260.4637819379568 489.8831787109375Q303.1102715730667 515.503662109375 362.4549981355667 515.503662109375Q424.5753489434719 515.503662109375 467.5753489434719 489.59455397725105Q510.5753489434719 463.6854458451271 533.4029856622219 413.71628963947296Q556.2306223809719 363.7471334338188 556.2306223809719 290.99803000688553V0H421.8190012872219V278.48094016313553Q421.8190012872219 337.6096612215042 396.2839618474245 369.7472134232521Q370.7489224076271 401.884765625 317.6630059480667 401.884765625Q284.3096018731594 401.884765625 257.7490602582693 386.05305007100105Q231.1885186433792 370.2213345170021 216.0848809480667 340.68272030353546Q200.9812432527542 311.1441060900688 200.9812432527542 268.7131978869438V0Z"/><path transform="translate(884 0)" d="M88.9153042435646 0V549.173828125Q88.9153042435646 611.828369140625 110.1909390091896 649.0694580078125Q131.4665737748146 686.310546875 170.56889326926043 703.1552734375Q209.67121276370625 720 262.5544971149804 720H324.9170237481594V605.208740234375H283.4653425514698Q251.4932421080663 605.208740234375 237.70317454300294 592.5017142444849Q223.9131069779396 579.7946882545948 223.9131069779396 549.3959379073963V0ZM19.93142804503441 390.884765625V503.503662109375H332.8298550248146V390.884765625Z"/><path transform="translate(1255 0)" d="M65.98344051837921 0V503.503662109375H200.9812432527542V0Z"/><path transform="translate(1522 0)" d="M19.225150257349014 0 200.48298379778862 252.1485700905323 19.225150257349014 503.503662109375H164.99016490578651L285.912161976099 331.3553782403469L406.8084127306938 503.503662109375H552.012992054224L370.9017754793167 252.1485700905323L552.012992054224 0H406.8084127306938L285.912161976099 173.5455111861229L165.0936700105667 0Z"/><path transform="translate(2093 0)" d="M307.8093366920948 -12Q231.7838239967823 -12 173.59016470611095 20.6554007679224Q115.3965054154396 53.3108015358448 82.6811733841896 111.80695632100105Q49.965841352939606 170.3031111061573 49.965841352939606 247.0623779296875Q49.965841352939606 325.8905029296875 82.2329259365797 386.28313682973385Q114.5000105202198 446.6757707297802 172.60748817026615 481.0897164195776Q230.7149658203125 515.503662109375 308.0507917702198 515.503662109375Q383.1201382279396 515.503662109375 439.1197614967823 482.8482613414526Q495.119384765625 450.1928605735302 526.2827043235302 394.07611083984375Q557.4460238814354 337.9593611061573 557.4460238814354 266.5453196465969Q557.4460238814354 256.5453196465969 557.1529330611229 244.3213048428297Q556.8598422408104 232.0972900390625 555.2736606001854 218.6834716796875H146.3781948685646V301.2689208984375H420.9140519797802Q418.310791015625 349.5209855735302 386.8017683327198 377.9614205211401Q355.2927456498146 406.40185546875 308.3955183327198 406.40185546875Q273.8521833717823 406.40185546875 245.14081862568855 390.4704537242651Q216.4294538795948 374.5390519797802 199.6965489834547 342.8056588023901Q182.9636440873146 311.072265625 182.9636440873146 262.4420166015625V233.2696533203125Q182.9636440873146 192.12158203125 198.5327253639698 161.7500052601099Q214.101806640625 131.3784284889698 242.1536812633276 114.8262992054224Q270.2055558860302 98.274169921875 306.6369734108448 98.274169921875Q344.3967390358448 98.274169921875 368.53466796875 113.9551949352026Q392.6725969016552 129.6362199485302 405.4915666282177 155.2917059659958H543.0064592063427Q528.9376010298729 108.18002215027809 495.9119715243578 70.2320346236229Q462.8863420188427 32.2840470969677 415.08917762339115 10.142023548483849Q367.2920132279396 -12 307.8093366920948 -12Z"/><path transform="translate(2695 0)" d="M65.98344051837921 0V720H200.9812432527542V0Z"/><rect x="66" y="590" width="135" height="135"/><circle cx="1388" cy="658" r="80"/></g></svg></div>
       <div class="ts">INFINITESIMAL PIXEL</div>
       <button id="playBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="#000"/></svg>プレイ</button>
+      <div id="soon" aria-label="まもなく公開"><span class="sn">COMING SOON</span><span class="sj">まもなく公開</span><span class="sd"><i></i><i></i><i></i></span></div>
     </div>
     <div class="tby">by studio IO　v0.9 beta</div>
   </div>
@@ -1679,6 +1690,8 @@ function runTitle(){
 }
 $('#ttl').addEventListener('pointerdown',e=>{if(!TT.done&&e.target.id!=='playBtn')ttlEnd()}); // タップで飛ばす
 $('#playBtn').onclick=()=>{sfx('place');showHome()};
+/* 準備中の表示。作者は infixel.app/#play を一度開くと、その端末ではいつものプレイが出る（#soon で元に戻る） */
+{if(location.hash==='#play')store.set('ix.dev',true);if(location.hash==='#soon')store.set('ix.dev',false);if(!store.get('ix.dev',false))document.body.classList.add('soon')}
 $('#toTitle').onclick=()=>{$('#start').classList.remove('home');ttlEnd()};
 
 /* ---- ホーム：2D/3D を選ぶ → 作品リスト ---- */
@@ -1761,7 +1774,7 @@ $('#wDel').onclick=()=>{
 };
 addEventListener('keydown',e=>{
   if(!document.body.classList.contains('out')||$('#dlg').classList.contains('open'))return;
-  if(!$('#start').classList.contains('home')){if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!TT.done)ttlEnd();else showHome()}return}
+  if(!$('#start').classList.contains('home')){if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!TT.done)ttlEnd();else if(!document.body.classList.contains('soon'))showHome()}return}
   if(e.target.tagName==='INPUT')return;
   if((e.key==='ArrowDown'||e.key==='ArrowUp')&&H.list.length){e.preventDefault();H.sel=(H.sel+(e.key==='ArrowDown'?1:-1)+H.list.length)%H.list.length;renderHome()}
   else if(e.key==='Enter'&&H.list.length){e.preventDefault();openSel()}
