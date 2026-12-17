@@ -417,8 +417,8 @@ body.walk #wUD{display:flex;flex-direction:column;gap:10px;position:fixed;right:
     </div>
     <div id="hSetPop" class="pop glass" aria-label="設定"><button data-a="lang">言語：日本語（English）</button><button data-a="sfx">効果音：オン</button><button data-a="zsp">ズームの速さ：ふつう</button></div>
     <div class="pnls" role="tablist" aria-label="作る種類">
-      <button class="pnl" data-m="3d" role="tab"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="c1" points="50,12 84,31 50,50 16,31"/><polygon class="c2" points="16,31 50,50 50,88 16,69"/><polygon class="c3" points="50,50 84,31 84,69 50,88"/></svg><span class="big">3D</span><span class="ds" id="ds3d">立体で作る</span></button>
-      <button class="pnl" data-m="2d" role="tab"><svg viewBox="0 0 100 100" aria-hidden="true"><rect class="c1" x="18" y="18" width="64" height="64" rx="3"/></svg><span class="big">2D</span><span class="ds" id="ds2d">平面で作る</span></button>
+      <button class="pnl" data-m="3d" role="tab"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="c1" points="50,12 84,31 50,50 16,31"/><polygon class="c2" points="16,31 50,50 50,88 16,69"/><polygon class="c3" points="50,50 84,31 84,69 50,88"/></svg><span class="big">3D</span><span class="ds" id="ds3d"></span></button>
+      <button class="pnl" data-m="2d" role="tab"><svg viewBox="0 0 100 100" aria-hidden="true"><rect class="c1" x="18" y="18" width="64" height="64" rx="3"/></svg><span class="big">2D</span><span class="ds" id="ds2d"></span></button>
     </div>
     <div id="lst">
       <div id="works" role="listbox" aria-label="作品"></div>
@@ -1577,18 +1577,26 @@ function sample(){
 }
 /* ---- 作品の保存：IndexedDB（ブラウザの中にある保存場所。外には送らない）。使えないときは localStorage ---- */
 const DB=(()=>{
-  let dbp=null,mem=null;
-  const open=()=>dbp||(dbp=new Promise((ok,ng)=>{try{const r=indexedDB.open('infixel',1);r.onupgradeneeded=()=>r.result.createObjectStore('works',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}catch(e){ng(e)}}));
-  const tx=async(mode,fn)=>{const db=await open();return new Promise((ok,ng)=>{const t=db.transaction('works',mode),q=fn(t.objectStore('works'));t.oncomplete=()=>ok(q.result);t.onerror=()=>ng(t.error)})};
+  /* 作品の中身（works）と、一覧用の軽い情報（meta）を分けて保存。一覧を出すときは軽い方だけ読むので止まらない */
+  let dbp=null,mem=null;const HEAVY=['cells','lapse','doc2','lapse2'];
+  const META=w=>{const m={};for(const k in w)if(!HEAVY.includes(k)&&k!=='_stub')m[k]=w[k];m._stub=true;return m};
+  const open=()=>dbp||(dbp=new Promise((ok,ng)=>{try{const r=indexedDB.open('infixel',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('works'))d.createObjectStore('works',{keyPath:'id'});if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}catch(e){ng(e)}}));
+  const run=async(names,mode,fn)=>{const db=await open();return new Promise((ok,ng)=>{const t=db.transaction(names,mode);let out;const q=fn(n=>t.objectStore(n),v=>{out=v});t.oncomplete=()=>ok(out!==undefined?out:q&&q.result);t.onerror=()=>ng(t.error)})};
   const ls=()=>mem||(mem=store.get('ix.works',{}));
   const lsSave=()=>store.set('ix.works',mem);
   const safe=(a,b)=>async(...x)=>{try{return await a(...x)}catch(e){return b(...x)}};
+  const get=id=>run(['works'],'readonly',S=>S('works').get(id));
+  const putFull=w=>run(['works','meta'],'readwrite',S=>{S('works').put(w);S('meta').put(META(w))});
+  const migrate=()=>run(['works','meta'],'readwrite',(S,set)=>{const M=S('meta');const have=new Set();M.getAllKeys().onsuccess=e=>{for(const k of e.target.result)have.add(k);
+    S('works').openCursor().onsuccess=ev=>{const c=ev.target.result;if(!c)return;if(!have.has(c.key))M.put(META(c.value));c.continue()}}});
   return{
-    all:safe(()=>tx('readonly',s=>s.getAll()),()=>Object.values(ls())),
-    put:safe(w=>tx('readwrite',s=>s.put(w)),w=>{ls()[w.id]=w;lsSave()}),
-    del:safe(id=>tx('readwrite',s=>s.delete(id)),id=>{delete ls()[id];lsSave()})
+    all:safe(async()=>{const[nm,nw]=await Promise.all([run(['meta'],'readonly',S=>S('meta').count()),run(['works'],'readonly',S=>S('works').count())]);if(nm!==nw)await migrate();return run(['meta'],'readonly',S=>S('meta').getAll())},()=>Object.values(ls())),
+    get:safe(get,id=>ls()[id]),
+    put:safe(async w=>{if(w&&w._stub){const f=await get(w.id);if(!f)return;for(const k in w)if(!HEAVY.includes(k)&&k!=='_stub')f[k]=w[k];return putFull(f)}return putFull(w)},w=>{ls()[w.id]=w;lsSave()}),
+    del:safe(id=>run(['works','meta'],'readwrite',S=>{S('works').delete(id);S('meta').delete(id)}),id=>{delete ls()[id];lsSave()})
   };
 })();
+const fullW=async w=>w&&w._stub?(await DB.get(w.id))||w:w;
 const newId=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let cur=null,saveT=null;
 function lvRange(){let a=99,b=-1;for(const c of W.c.values()){if(c.l<a)a=c.l;if(c.l>b)b=c.l}return b<0?'':(a===b?LAB(a):LAB(a)+' 〜 '+LAB(b))}
@@ -1655,7 +1663,7 @@ function ttlDraw(t,c=$('#ttlCv'),loop=false,k0=1){
       const rr=Math.hypot(sx+w/2-CX,sy+w/2-CY)/RAD,f=Math.max(0,Math.min(1,1-(rr-0.25)/0.75)),ff=f*f;
       const lag=u+6+extra-(3*L+j),lit=lag>=0&&lag<1?1:(lag>=1&&lag<8?Math.pow(1-(lag-1)/7,1.6)*0.55*ff:0);
       const v0=20*ff,v=Math.round(v0+(255-v0)*lit);if(v<2)continue;
-      g.globalAlpha=fa*cf;g.fillStyle=`rgb(${v},${v},${v+1})`;g.fillRect(sx+1.1,sy+1.1,w-2.2,w-2.2);
+      g.globalAlpha=fa*cf;g.fillStyle=`rgb(${v},${v},${v+1})`;g.fillRect(sx+0.6,sy+0.6,w-1.2,w-1.2);
     }
     x+=o[3][0]*h;y+=o[3][1]*h;s=h;
   }
@@ -1683,7 +1691,7 @@ async function showHome(){
 }
 function renderHome(){
   const n3=H.all.filter(w=>w.mode==='3d').length,n2=H.all.filter(w=>w.mode==='2d').length;
-  const cnt=n=>n?`<span class="n">${n} ${LANG==='en'?(n>1?'projects':'project'):'作品'}</span>`:'';$('#ds3d').innerHTML='<span>立体で作る</span>'+cnt(n3);$('#ds2d').innerHTML='<span>平面で作る</span>'+cnt(n2);
+  const cnt=n=>n?`<span class="n">${n} ${LANG==='en'?(n>1?'projects':'project'):'作品'}</span>`:'';$('#ds3d').innerHTML=cnt(n3);$('#ds2d').innerHTML=cnt(n2);
   $('#start').classList.toggle('chosen',!!H.mode);
   $$('.pnl').forEach(b=>{const on=b.dataset.m===H.mode;b.classList.toggle('sel',on);b.setAttribute('aria-selected',on)});
   if(!H.mode)return;
@@ -1705,7 +1713,7 @@ $('#qBtn').onclick=()=>{const s=$('#start');if(s.classList.toggle('qopen'))$('#q
 $('#q').addEventListener('blur',()=>{if(!$('#q').value.trim())$('#start').classList.remove('qopen')});
 $('#works').addEventListener('click',e=>{const r=e.target.closest('.wr');if(!r)return;const i=+r.dataset.i;if(i===H.sel&&e.detail>=2){openSel();return}H.sel=i;$$('.wr').forEach((x,j)=>{x.classList.toggle('sel',j===i);x.style.animation='none'});$('#wOpen').textContent='「'+H.list[i].name+'」を開く';$('#wDel').textContent='削除';H.armDel=0});
 $('#works').addEventListener('dblclick',e=>{if(e.target.closest('.wr'))openSel()});
-function openSel(){const w=H.list[H.sel];if(w)openWorkL(w)}
+async function openSel(){const w=H.list[H.sel];if(w)openWorkL(await fullW(w))}
 /* 作品を開く前に、ローディングを1〜3秒（ランダム）見せる */
 /* 大きな作品：ローディングの動きを止めないように、少しずつ読み込んで少しずつ描く */
 const frameY=()=>new Promise(r=>requestAnimationFrame(()=>r()));
@@ -1745,7 +1753,7 @@ function openWorkL(w){
 $('#wOpen').onclick=openSel;
 $('#wNew').onclick=()=>H.mode==='2d'?openDn('new'):ask('新しい作品の名前',v=>{const w={id:newId(),name:v||'無題',mode:H.mode||'3d',created:Date.now(),updated:Date.now(),cells:[[4,32,0,32,...Array(6).fill('#F3F2EE')]],lapse:null,count:1,res:'1'};/* 新しい立体の作品は、まん中に大きさ1のブロックを1つ置いて始める */DB.put(w).then(()=>openWorkL(w))},'無題');
 $('#wRen').onclick=()=>{const w=H.list[H.sel];if(w)ask('作品の名前',v=>{if(!v)return;w.name=v;DB.put(w).then(renderHome)},w.name)};
-$('#wDup').onclick=()=>{const w=H.list[H.sel];if(!w)return;const c=JSON.parse(JSON.stringify(w));c.id=newId();c.name=w.name+' のコピー';c.created=c.updated=Date.now();DB.put(c).then(async()=>{H.all=await DB.all();H.sel=0;renderHome();toast('複製しました')})};
+$('#wDup').onclick=async()=>{const w=await fullW(H.list[H.sel]);if(!w)return;const c=JSON.parse(JSON.stringify(w));delete c._stub;c.id=newId();c.name=w.name+' のコピー';c.created=c.updated=Date.now();DB.put(c).then(async()=>{H.all=await DB.all();H.sel=0;renderHome();toast('複製しました')})};
 $('#wDel').onclick=()=>{
   const w=H.list[H.sel];if(!w)return;
   if(!H.armDel){H.armDel=1;$('#wDel').textContent='もう一度で削除';setTimeout(()=>{if(H.armDel){H.armDel=0;$('#wDel').textContent='削除'}},3000);return}
