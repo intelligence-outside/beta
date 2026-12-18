@@ -2548,6 +2548,8 @@ function castlePrims(){
   return build(castlePrims(),{maxL:4});
 }
 async function seedSamples(){
+  /* 作者だけ：手直し用のまぐろ（#play を開いた端末にだけ入る） */
+  if(store.get('ix.dev',false)&&!store.get('ix.seed.maguroE1',false)){try{let k=0;for(const[n,f,c,lv]of[['まぐろ 1/8（手直し用）','maguro-8',52,4],['まぐろ 1/16（手直し用）','maguro-16',293,5],['まぐろ 1/32（手直し用）','maguro-32',2055,6],['まぐろ ∞（手直し用）','maguro-inf',81310,9]])await DB.put({id:newId(),name:n,mode:'3d',created:Date.now(),updated:Date.now()+(k++),cells:[],src:['sushi-'+f+'.json?v=1'],lapse:null,count:c,res:'1 〜 '+LAB(lv)});store.set('ix.seed.maguroE1',true)}catch(e){}}
   /* 見本を作り直したとき：古い見本だけ入れかえる（自分の作品はそのまま） */
   if(!store.get('ix.seed.v8',false)){try{for(const w of await DB.all())if(/（見本）$/.test(w.name||''))await DB.del(w.id);['dusk2','tower2','stars','fuji','earth','eye'].forEach(k=>store.set('ix.seed.'+k,false));store.set('ix.seed.v8',true)}catch(e){}}
   /* 2Dの見本：木・花火・雪の結晶（背景は「背景色」で、ピクセルでは埋めない）。星の夜は外す */
