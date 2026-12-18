@@ -124,7 +124,7 @@ body.out #start{display:block}
 #ttlCv{position:absolute;inset:0;width:100%;height:100%}
 #ttlTxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
 .tw .logo-svg{height:.95em;width:auto;display:block}.tw{font-weight:500;font-size:clamp(60px,10vw,112px);letter-spacing:-.03em;line-height:1;opacity:0;transform:scale(.03)}
-.ts{color:#8e8e93;font-size:15px;letter-spacing:6px;margin-top:20px;opacity:0;transform:scale(.6)}
+.ts{color:#8e8e93;font-size:15px;letter-spacing:6px;margin-top:20px;white-space:nowrap;opacity:0;transform:scale(.6)}
 #playBtn{pointer-events:auto;margin-top:52px;width:240px;height:64px;border-radius:18px;background:#fff;color:#000;font-size:18px;font-weight:500;display:flex;gap:10px;align-items:center;justify-content:center;opacity:0;transform:scale(.6)}
 #playBtn:hover{background:#d1d1d6}
 #playBtn svg{width:18px;height:18px}
@@ -1707,6 +1707,9 @@ function runTitle(){
 }
 $('#ttl').addEventListener('pointerdown',e=>{if(!TT.done&&e.target.id!=='playBtn')ttlEnd()}); // タップで飛ばす
 $('#playBtn').onclick=()=>{sfx('place');showHome()};
+/* 副題（INFINITESIMAL PIXEL）の幅を、上のロゴの幅にそろえる */
+function fitSub(){const l=document.querySelector('.tw .logo-svg'),t=document.querySelector('.ts');if(!l||!t)return;t.style.fontSize='15px';t.style.letterSpacing='6px';t.style.marginRight='0';const lw=l.getBoundingClientRect().width||l.clientWidth,tw=t.scrollWidth-6;if(!lw||!tw)return;const k=l.clientWidth/tw;t.style.fontSize=(15*k)+'px';t.style.letterSpacing=(6*k)+'px';t.style.marginRight=(-6*k)+'px'}
+addEventListener('resize',fitSub);setTimeout(fitSub,0);setTimeout(fitSub,600);
 /* 準備中の表示。作者は infixel.app/#play を一度開くと、その端末ではいつものプレイが出る（#soon で元に戻る） */
 {if(location.hash==='#play')store.set('ix.dev',true);if(location.hash==='#soon')store.set('ix.dev',false);if(!store.get('ix.dev',false))document.body.classList.add('soon')}
 $('#toTitle').onclick=()=>{$('#start').classList.remove('home');ttlEnd()};
