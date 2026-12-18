@@ -70,6 +70,12 @@ body.cap #selbar{display:none!important}
 .grid16 button.on{outline:2px solid #fff;outline-offset:2px}
 .chk{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.25);background:linear-gradient(var(--sw,#fff),var(--sw,#fff)),repeating-conic-gradient(#d0d0d4 0 25%,#7a7a80 0 50%) 0 0/10px 10px}
 .palrow{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--mute);font-size:13px}
+#pal{width:min(300px,calc(100% - 20px));padding:10px;border-radius:16px}
+#pal .grid16{gap:5px}#pal .grid16 button,#pal .addc{border-radius:7px}
+#pal .palrow{margin-top:8px;gap:8px;font-size:12px}#pal #alphaSw{width:20px;height:20px;border-radius:5px}
+#pal .palbtn{width:28px;height:28px;min-width:0;min-height:0;border-radius:8px}#pal .palbtn .i{width:15px;height:15px}#pal .addc{font-size:15px}
+.addc{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:9px;border:1px dashed rgba(255,255,255,.4);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.addc input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .palbtn{display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;font-size:13px;flex:none}
 .palbtn.on{background:#fff;color:#000}.palbtn .i{width:18px;height:18px}
 input[type=color]{width:44px;height:36px;border:0;background:none;padding:0}
@@ -353,10 +359,10 @@ body.walk #wUD{display:flex;flex-direction:column;gap:10px;position:fixed;right:
 </div>
 <div id="pal" class="pop glass">
   <div class="grid16" id="colors"></div>
-  <div id="recentWrap" hidden><div class="grid16" id="recent" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.18)"></div></div>
-  <div class="palrow"><input type="color" id="picker" value="#ffffff" aria-label="自由に色を選ぶ"><span>自由に選ぶ</span><button id="dropBtn" class="palbtn" title="スポイト：ブロックをタップして色を拾う" aria-label="スポイト"><svg class="i" viewBox="0 0 24 24"><path d="m12 7 5 5M14.5 4.5a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L17 12l-5-5z"/><path d="M13 8 5 16v3h3l8-8"/></svg></button><span id="hex" style="margin-left:auto;font-variant-numeric:tabular-nums"></span></div>
-  <div class="palrow"><span id="alphaSw" aria-hidden="true" title="透明度"></span><input type="range" id="alpha" min="1" max="4" step="1" value="4" aria-label="透明度（右ほど不透明）" title="透明度"><span id="alphaN" style="min-width:3em;text-align:right;font-variant-numeric:tabular-nums">100%</span></div>
+  <div class="grid16" id="recent" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18)"><label class="addc" title="色を足す（自由に選ぶ）" aria-label="色を足す">＋<input type="color" id="picker" value="#ffffff" aria-label="自由に色を選ぶ"></label><div id="recentList" style="display:contents"></div></div>
+  <div class="palrow"><span id="alphaSw" aria-hidden="true" title="透明度"></span><input type="range" id="alpha" min="1" max="4" step="1" value="4" aria-label="透明度（右ほど不透明）" title="透明度"><span id="alphaN" style="min-width:3em;text-align:right;font-variant-numeric:tabular-nums">100%</span><button id="dropBtn" class="palbtn" title="スポイト：ブロックをタップして色を拾う" aria-label="スポイト"><svg class="i" viewBox="0 0 24 24"><path d="m12 7 5 5M14.5 4.5a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L17 12l-5-5z"/><path d="M13 8 5 16v3h3l8-8"/></svg></button><span id="hex" hidden></span></div>
 </div>
+
 
 <div id="mine" class="pop glass">
   <div class="mhead"><b>マイブロック</b><button id="regBtn" title="ブロックを選んで登録" aria-label="ブロックを選んで登録"><svg class="i"><use href="#i-add"/></svg></button></div>
@@ -1330,14 +1336,15 @@ $('#erOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(
 function setMode(m){st.mode=m;if(AB&&AB.kind==='fill')showArrows(null);fgrid.visible=false;lineP=null;if(typeof lineGuide!=='undefined')lineGuide.visible=false;{const hb=document.getElementById('hbar');if(hb)hb.hidden=true}if(typeof selP1!=='undefined'&&m!=='sel'){selP1=null}$$('#modes button,#toolsPop button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));{const tb=$('#toolBtn'),tl=$('#toolsPop [data-m="'+m+'"]');tb.classList.toggle('on',!!tl);tb.querySelector('svg').outerHTML=tl?tl.querySelector('svg').outerHTML:TOOLSVG}$('#allBtn').hidden=m!=='paint';$('#smOpts').hidden=m!=='smooth';$('#erOpts').hidden=m!=='erase';$('#regBtn').classList.toggle('on',m==='reg');ghost.visible=false}
 /* 色：#RRGGBB。透けるブロックは末尾に 80（半透明）を付けて #RRGGBB80 として持つ */
 st.alpha=4;const AHX=['','40','80','C0',''];   // 透明度の段：1=25% 2=50% 3=75% 4=不透明
-function setColor(c){c=c.toUpperCase();if(c.length>7){const i=AHX.indexOf(c.slice(7,9));if(i>0)st.alpha=i}const b=c.slice(0,7);st.color=b+AHX[st.alpha];st.mine=null;$('#swatch').style.background=st.color;$('#picker').value=b.toLowerCase();$('#hex').textContent=b;$('#alpha').value=st.alpha;$('#alphaN').textContent=st.alpha*25+'%';$('#alphaSw').style.setProperty('--sw',st.color);$$('#colors button').forEach(x=>x.classList.toggle('on',x.dataset.c===b));$$('#recent button').forEach(x=>x.classList.toggle('on',x.dataset.c===b));renderMine()}
+function setColor(c){c=c.toUpperCase();if(c.length>7){const i=AHX.indexOf(c.slice(7,9));if(i>0)st.alpha=i}const b=c.slice(0,7);st.color=b+AHX[st.alpha];st.mine=null;$('#swatch').style.background=st.color;$('#picker').value=b.toLowerCase();$('#hex').textContent=b;$('#alpha').value=st.alpha;$('#alphaN').textContent=st.alpha*25+'%';$('#alphaSw').style.setProperty('--sw',st.color);$$('#colors button').forEach(x=>x.classList.toggle('on',x.dataset.c===b));$$('#recentList button').forEach(x=>x.classList.toggle('on',x.dataset.c===b));renderMine()}
 $('#alpha').oninput=e=>{st.alpha=+e.target.value;setColor(st.color.slice(0,7))};
-$('#colors').innerHTML=PAL.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+const BASE8=['#FFFFFF','#8E8E93','#000000','#FF3B30','#FF9500','#FFCC00','#34C759','#007AFF'];
+$('#colors').innerHTML=BASE8.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
 $('#colors').addEventListener('click',e=>{const c=e.target.dataset.c;if(c){setColor(c);if(st.mode==='pick'||st.mode==='reg')setMode('place')}});
 $('#picker').addEventListener('input',e=>setColor(e.target.value));
 /* 最近使った色：自由に選んだ色とスポイトで拾った色を、すぐ選べるように8個まで残す */
-function renderRecent(){const r=store.get('ix.recentC',[]);$('#recentWrap').hidden=!r.length;$('#recent').innerHTML=r.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="${c}" title="${c}"></button>`).join('');const b=st.color.slice(0,7);$$('#recent button').forEach(x=>x.classList.toggle('on',x.dataset.c===b))}
-function addRecent(c){c=c.slice(0,7).toUpperCase();if(PAL.includes(c))return renderRecent();const r=store.get('ix.recentC',[]).filter(x=>x!==c);r.unshift(c);store.set('ix.recentC',r.slice(0,8));renderRecent()}
+function renderRecent(){const r=store.get('ix.recentC',[]).slice(0,7);$('#recentList').innerHTML=r.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="${c}" title="${c}"></button>`).join('');const b=st.color.slice(0,7);$$('#recentList button').forEach(x=>x.classList.toggle('on',x.dataset.c===b))}
+function addRecent(c){c=c.slice(0,7).toUpperCase();if(BASE8.includes(c))return renderRecent();const r=store.get('ix.recentC',[]).filter(x=>x!==c);r.unshift(c);store.set('ix.recentC',r.slice(0,7));renderRecent()}
 $('#picker').addEventListener('change',e=>addRecent(e.target.value));
 $('#recent').addEventListener('click',e=>{const c=e.target.dataset.c;if(c){setColor(c);renderRecent();if(st.mode==='pick'||st.mode==='reg')setMode('place')}});
 $('#dropBtn').onclick=()=>{setMode('pick');closePops();toast('ブロックをタップすると、その色を拾います')};
