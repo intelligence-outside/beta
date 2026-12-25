@@ -16,5 +16,10 @@
    "sizes": "512x512",
    "type": "image/png"
   }
- ]
+ ],
+ "id": "/",
+ "scope": "/",
+ "lang": "ja",
+ "description": "どこまでも細かくできるブロックで、立体と平面の作品を作る",
+ "orientation": "any"
 }
